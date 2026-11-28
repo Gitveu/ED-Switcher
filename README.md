@@ -2,27 +2,30 @@
 [![CI](https://github.com/Gitveu/ED-Switcher/actions/workflows/ci.yml/badge.svg)](https://github.com/Gitveu/ED-Switcher/actions/workflows/ci.yml)
 ![App Screenshot](Assets/screenshot.png)
 
-A modern, fast, and native account switcher for **Elite Dangerous**, built with C#, WinUI 3, and .NET 8.
+A modern, fast, and self-contained account switcher and launcher for **Elite Dangerous**, built with C#, Avalonia, FluentAvaloniaUI, and .NET 8.
 
-It acts as a lightweight, Fluent Design GUI front-end for [min-ed-launcher](https://github.com/Rfvgyhn/min-ed-launcher) (using a [custom fork](https://github.com/Gitveu/min-ed-launcher_consfix) to prevent console redirection crashes): managing multiple Frontier account credential files (including first-time sign-in with email 2FA) and spawning the real `MinEdLauncher.exe` to perform the actual game update and launch.
+It ships as a single standalone `ED Switcher.exe` with no loose DLLs or external runtimes: managing multiple Frontier account credential files (including first-time sign-in with email 2FA), authenticating directly with Frontier's API, and launching `EliteDangerous64.exe` natively without needing `MinEdLauncher.exe`.
 
 ## Features
 
-- **Multi-Account Management**: Easily switch between multiple Elite Dangerous accounts without re-entering passwords or 2FA codes.
-- **Modern Windows Native UI**: Built with WinUI 3 for a beautiful, responsive, and native Windows 11/10 experience, complete with Mica/Acrylic transparency.
-- **Localized Interface**: English, Russian and Belarusian, or whatever Windows is set to — with English as the fallback.
+- **Multi-Account Management**: Easily switch between multiple Elite Dangerous accounts without re-entering passwords or 2FA codes, with manual account ordering and optional e-mail masking (streamer mode).
+- **Built-in Game Launcher**: Authenticates directly against Frontier's API, resolves authorized products and game language via `LocalResources.dll`, and launches `EliteDangerous64.exe` natively — no external `MinEdLauncher.exe` required.
+- **Single-File Fluent UI**: Built with Avalonia and FluentAvaloniaUI for a responsive Windows 11/10 Fluent experience with Acrylic transparency, smooth scrolling, page entrance transitions, and Light / Dark / System themes — all packed into one `.exe`.
+- **Automatic Game Detection**: Automatically finds your Elite Dangerous installation across all Steam libraries (`libraryfolders.vdf`), Epic Games manifests, Windows Uninstall registry entries, and Frontier standalone folders.
+- **Live Server Status Indicator**: Displays a clickable Elite Dangerous server status badge (`Servers Online` / `Issues` / `Offline`) right on Overview, fetched from Frontier's status endpoint.
+- **Quick Version Folder Access**: Open the exact directory (`Products\<version>`) for the selected game version straight from Launch Options.
+- **Built-in Auto-Updater**: Checks GitHub Releases on startup (and manually from Settings), verifies downloads via SHA-256, and updates the app in place.
+- **Localized Interface & Game Language**: English, Russian, and Belarusian UI (or system default with English fallback), plus in-app selection of Elite Dangerous's interface language.
 - **Native 2FA Support**: Handles Frontier's 2FA email verification natively within the UI.
-- **MinEdLauncher Integration**: Generates fully compatible `.cred` files with DPAPI encryption so `MinEdLauncher` can read them directly and launch the game silently.
-- **Auto Exit**: Optionally closes ED Switcher a couple of seconds after the game has started, so nothing is left in your taskbar.
-- **Remembers Your Last Version**: The selected game version (Odyssey / Horizons / Legacy) is saved and pre-selected on the next start — no more switching from Horizons to Odyssey every single time.
-- **Accurate Machine Spoofing**: Perfectly replicates the exact F#-based `MachineId` generation algorithm used by `MinEdLauncher`.
+- **Auto Exit**: Optionally closes ED Switcher a configurable number of seconds after the game has started, so nothing is left in your taskbar.
+- **Remembers Your Last Version**: The selected game version (Odyssey / Horizons Live / Horizons Legacy / Arena) is saved and pre-selected on the next start.
+- **Compatible Credentials & Machine ID**: Uses the same DPAPI `.cred` format and `MachineId` algorithm as `min-ed-launcher`, so existing profiles work seamlessly.
 
 ## Prerequisites
 
-1. **Elite Dangerous** installed on your system.
-2. **[min-ed-launcher (Console Fix Fork)](https://github.com/Gitveu/min-ed-launcher_consfix/releases)**.
-   - *Note: You must use this specific fork! The original `min-ed-launcher` crashes when run outside of a standard console (which happens when this GUI app redirects its output).*
-   - Place `MinEdLauncher.exe` in your Elite Dangerous install directory, next to `EDLaunch.exe`.
+- **Elite Dangerous** installed on your system (Steam, Epic Games, or Frontier Standalone).
+
+No separate `.NET Desktop Runtime`, `Windows App SDK`, or `MinEdLauncher.exe` installation is required.
 
 ## Launching from Steam (optional)
 
@@ -32,7 +35,7 @@ You can make Steam start ED Switcher instead of Frontier's launcher, so the game
 2. Set **Launch Options** to the full path of `ED Switcher.exe` followed by `%command%`:
 
    ```
-   "<Elite Dangerous install dir>\EDSwitch\ED Switcher.exe" %command%
+   "<path to folder>\ED Switcher.exe" %command%
    ```
 
    Example:
@@ -59,25 +62,27 @@ Notes:
 | Русский | Always Russian (`ru`). |
 | Беларуская | Always Belarusian (`be`). |
 
-The choice is saved as `AppLanguage` and applied instantly — navigation labels and the current page are re-rendered, no restart needed. Output coming from `MinEdLauncher` itself is never translated.
+The choice is saved as `AppLanguage` and applied instantly — navigation labels and the current page are re-rendered, no restart needed.
 
 ## Settings
 
 Settings are stored in `%LOCALAPPDATA%\ED Switcher\settings.json`.
 
-Versions before 1.2 kept the file next to the executable. On first start that file is copied to the new location and the original is renamed to `settings.json.migrated`, so nothing is lost. The new location also means the app keeps working when installed into a folder a normal user cannot write to, such as anything under `Program Files`.
+Versions before 1.2 kept the file next to the executable. On first start that file is copied to the new location and the original is renamed to `settings.json.migrated`, so nothing is lost. The new location also means settings stay intact across in-app updates.
 
 | Key | Description |
 | --- | --- |
-| `EdInstallPath` | Elite Dangerous install directory (must contain `EDLaunch.exe`). |
-| `LauncherPathBox` | Full path to `MinEdLauncher.exe`. |
+| `EdInstallPath` | Elite Dangerous install directory (must contain `EDLaunch.exe`); auto-detected on first run and auto-saved when changed. |
 | `AppLanguage` | Interface language: `System` (default), `en`, `ru` or `be`. |
+| `GameLanguage` | Elite Dangerous interface language code (`en`, `ru`, `de`, …), or empty for system default. |
 | `AppTheme` | `Light`, `Dark` or `Default`. |
 | `UiSounds` | Interface click sounds. |
 | `HideEmails` | Masks e-mail addresses in the account list (streamer mode). |
 | `AutoExit` | Close ED Switcher after the game has started. |
 | `AutoExitDelaySeconds` | Delay before quitting, `0`–`60`, default `2`. |
-| `PreferredVersion` | Last used product filter (`edo`, `edh4`, `ed`, …), restored on startup. |
+| `PreferredVersion` | Last used product filter (`edo`, `edh4`, `edh`, `ed`, `eda`, …), restored on startup. |
+| `AccountOrder` | Custom display order of saved account profiles. |
+| `NavPaneOpen` | Remembers whether the left navigation pane is expanded. |
 
 Deleting the file resets everything to defaults. Keys the app does not know about are preserved when it saves, so hand-edits survive.
 
@@ -86,69 +91,70 @@ Deleting the file resets everything to defaults. Keys the app does not know abou
 Translations are plain JSON dictionaries in `Localization/Strings/` (`en.json`, `ru.json`, `be.json`), embedded into the executable at build time.
 
 - **Tweaking wording without rebuilding**: put a file with the same keys next to the executable as `Localization\<tag>.json` (for example `Localization\ru.json`). Its entries override the embedded ones on the next start; the folder is not created automatically.
-- **Adding a language**: copy `en.json`, translate the values, add the two-letter tag to `SupportedTags` in `Localization/LocalizationManager.cs`, and add an entry to the language dropdown in `SettingsPage.xaml`.
+- **Adding a language**: copy `en.json`, translate the values, add the two-letter tag to `SupportedTags` in `Localization/LocalizationManager.cs`, and add an entry to the language dropdown in `SettingsPage.axaml`.
 - Missing keys fall back to English. A key that exists nowhere is rendered as `[Key_Name]`, so gaps are easy to spot — and the test suite fails on a missing key or a lost `{0}` placeholder.
 
 ## Development / Building from Source
 
-This project is built using C# and the Windows App SDK (WinUI 3).
+This project is built using C#, Avalonia 11, FluentAvaloniaUI, and .NET 8.
 
 **Prerequisites:**
-- [Visual Studio 2022](https://visualstudio.microsoft.com/) (Community or higher)
-- **.NET 8.0 SDK**
-- **Windows App SDK** workload installed in Visual Studio.
+- **.NET 8.0 SDK** (or newer)
+- Any C# IDE (Visual Studio 2022, JetBrains Rider, VS Code) or just the `dotnet` CLI.
 
-**Build Instructions:**
-1. Open `EDAccountSwitcher.slnx` in Visual Studio 2022.
-2. Ensure the startup project is set to `EDAccountSwitcher`.
-3. Set the build configuration to `Release` and the platform to `x64` (or `ARM64`).
-4. Build the solution.
+**Build & Publish Instructions:**
 
-From the command line the platform has to be passed explicitly:
+```powershell
+# Debug build
+dotnet build EDAccountSwitcher.csproj -c Debug
 
-```
-dotnet build EDAccountSwitcher.csproj -c Release -p:Platform=x64
-dotnet publish EDAccountSwitcher.csproj -c Release -r win-x64 -p:Platform=x64 --self-contained true
+# Single-file self-contained Release executable (win-x64)
+dotnet publish EDAccountSwitcher.csproj -c Release -r win-x64 --self-contained true -o publish\win-x64
 ```
 
-Only `x64` and `ARM64` are supported: Elite Dangerous and `MinEdLauncher` are 64-bit, so a 32-bit build would have nothing to launch.
+Only `win-x64` and `win-arm64` are supported: Elite Dangerous is 64-bit, so a 32-bit build would have nothing to launch.
 
 ## Running the Tests
 
-```
-dotnet test tests\EDSwitcher.Tests.csproj
+```powershell
+dotnet test tests\EDSwitcher.Tests.csproj -c Release
 ```
 
-The xUnit project compiles the non-UI sources by link, so it does not depend on the WinUI app project. It covers language resolution and fallback, `Parse`/`ToSettingValue` round-trips, translation-file parity (identical keys, no empty values, matching `{0}` placeholders), every localization key referenced from XAML and from code, the settings store (round-trip, preserving foreign and unknown keys, corrupt file, failed write, no leftover `.tmp`) and the interface-sound toggle.
+The xUnit project compiles the non-UI sources by link, so it does not depend on the Avalonia app project. It covers language resolution and fallback, `Parse`/`ToSettingValue` round-trips, translation-file parity (identical keys, no empty values, matching `{0}` placeholders), every localization key referenced from `.axaml` and from code, the settings store (round-trip, preserving foreign and unknown keys, corrupt file, failed write, no leftover `.tmp`), interface sounds, Steam `libraryfolders.vdf` parsing, Frontier server status parsing, and built-in game launch argument/product matching.
 
 ## Project Layout
 
 ```
-Core/               credential store, Frontier API, game locator, machine id, settings store, sounds
-Localization/       localization manager, XAML markup extension, Strings/{en,ru,be}.json
-Assets/             icons, tiles, click.wav
-tests/              xUnit test project
-*.xaml, *.xaml.cs   App, MainWindow and the three pages
+Core/                  credential store, Frontier API, built-in game launcher, game locator,
+                       server status service, machine id, settings store, sounds
+Localization/          localization manager, AXAML markup extension, Strings/{en,ru,be}.json
+Updating/              GitHub release checker, SHA-256 staging, self-updater, UpdateDialog
+Assets/                icons, embedded click.wav, screenshot
+tests/                 xUnit test project
+*.axaml, *.xaml.cs     App, MainWindow, OverviewPage, AddAccountPage, SettingsPage
+SmoothScroll.cs        frame-synced smooth mouse-wheel scrolling helper
+FluentEntranceTransition.cs  WinUI-style page entrance transition
 ```
 
 ## How it works (Technical Details)
 
-This app ports the relevant `min-ed-launcher` internals into C#:
+This app implements the relevant `min-ed-launcher` internals directly in C#:
 
 - **Credential files**: Fully compatible with `min-ed-launcher`. Stored in `%LOCALAPPDATA%\min-ed-launcher\.frontier-<profile-lowercased>.cred`. It contains three lines: plaintext email, encrypted password, encrypted machine token.
-- **DPAPI Encryption**: Encryption is UTF-16LE → DPAPI with `CryptProtectData` and the salt reflected from `ClientSupport.dll` (found in the ED install dir) → Base64. Because the same salt and Windows Data Protection API (DPAPI) are used, cred files written by this app are perfectly readable by `min-ed-launcher`.
+- **DPAPI Encryption**: Encryption is UTF-16LE → DPAPI with `CryptProtectData` and the salt reflected from `ClientSupport.dll` (found in the ED install dir) → Base64. Because the same salt and Windows Data Protection API (DPAPI) are used, existing `.cred` files work out of the box.
 - **Machine ID Algorithm**: Matches `min-ed-launcher` exactly. It computes a SHA1 hash over the concatenation of `HKLM\SOFTWARE\Microsoft\Cryptography\MachineGuid` and `HKCU\SOFTWARE\Frontier Developments\Cryptography\MachineGuid` (which is created if missing), converts to hex, and truncates to 16 lowercase characters.
-- **Frontier API**: Talks to `https://api.zaonce.net` exactly like `min-ed-launcher`. It fetches time from `GET /1.1/server/time`, authenticates via `POST /3.0/user/frontier/auth`, and completes 2FA via `POST /3.0/user/frontier/token` to retrieve the final machine token.
-- **Launching**: Spawns `MinEdLauncher.exe /frontier <profile> /autorun /<product-filter> /autoquit` with the ED install dir as the working directory.
-- **Auto Exit**: `MinEdLauncher` quits as soon as the game is up, so its exit code is used as the "game started" signal — on code `0` the app shuts itself down after `AutoExitDelaySeconds`. A non-zero exit code keeps the window (and its log) open.
+- **Frontier API**: Talks to `https://api.zaonce.net`. It syncs time from `GET /1.1/server/time`, authenticates via `POST /3.0/user/frontier/auth`, completes 2FA via `POST /3.0/user/frontier/token`, and queries authorized products via `GET /3.0/user/purchases`.
+- **Direct Launching**: Resolves the selected product directory and `VersionInfo.txt`, reads the internal `/language` value from `LocalResources.dll`, constructs the `ServerToken` + `/language` + `/vr`/`/novr` + `GameArgs` command line, and starts `EliteDangerous64.exe` directly.
+- **Server Status**: Queries `https://ed-server-status.orerve.net/` asynchronously and maps the response to Online / Issues / Offline / Unknown.
+- **Auto-Updater**: Downloads the latest release archive from GitHub, verifies its SHA-256 digest, launches the staged executable with `--apply-update --pid <pid> --target "<dir>"` to atomically swap the application directory via `robocopy` + `Directory.Move`, and cleans up temporary folders on restart.
 - **Settings**: A single store owns `settings.json`. Every write re-reads the file and then replaces it atomically (temp file + `File.Replace`), so two pages saving different keys cannot overwrite each other, and a corrupt file is treated as empty instead of taking the app down.
-- **Localization**: Strings live in embedded JSON dictionaries. XAML resolves them through a `{loc:Loc Key=...}` markup extension, code through `LocalizationManager.Get/Format`. Changing the language re-creates the navigation frame so cached pages are rebuilt with the new strings.
+- **Localization**: Strings live in embedded JSON dictionaries. AXAML resolves them through a `{loc:Loc Key=...}` markup extension, code through `LocalizationManager.Get/Format`. Changing the language drops cached pages and re-renders the current view immediately.
 
 ## Acknowledgments
 
 This project would have been impossible without the work of other people. Special thanks to:
 
-- [rfvgyhn](https://github.com/rfvgyhn) for creating [min-ed-launcher](https://github.com/rfvgyhn/min-ed-launcher) — the backbone of fast, headless ED launching and authorization.
+- [rfvgyhn](https://github.com/rfvgyhn) for creating [min-ed-launcher](https://github.com/rfvgyhn/min-ed-launcher) — the reference and inspiration for fast, headless Elite Dangerous authorization and launching.
 - [thomas9120](https://github.com/thomas9120) for the inspiration and foundation from the original [ED-Account-Switcher](https://github.com/thomas9120/ED-Account-Switcher).
 
 ## License
