@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
+using FluentAvalonia.UI.Controls;
 using EDAccountSwitcher.Core;
 using EDAccountSwitcher.Localization;
 using EDAccountSwitcher.Updating;
@@ -10,7 +13,7 @@ using L = EDAccountSwitcher.Localization.LocalizationManager;
 
 namespace EDAccountSwitcher
 {
-    public sealed partial class SettingsPage : Page
+    public sealed partial class SettingsPage : UserControl
     {
         private bool _isInitializing = true;
         private List<(string Code, string DisplayName)> _gameLanguages = new();
@@ -19,7 +22,7 @@ namespace EDAccountSwitcher
 
         public SettingsPage()
         {
-            this.InitializeComponent();
+            InitializeComponent();
             LoadSettings();
             LoadGameLanguage();
             ShowVersion();
@@ -48,13 +51,13 @@ namespace EDAccountSwitcher
             SaveErrorBar.Message = L.Format("Settings_SaveFailedMessage",
                                             SettingsStore.FilePath,
                                             SettingsStore.LastError?.Message ?? "");
-            SaveErrorBar.Visibility = Visibility.Visible;
+            SaveErrorBar.IsVisible = true;
             SaveErrorBar.IsOpen = true;
         }
 
         private void InfoBar_Closed(InfoBar sender, InfoBarClosedEventArgs args)
         {
-            sender.Visibility = Visibility.Collapsed;
+            sender.IsVisible = false;
         }
 
         // ---------- loading ----------
@@ -72,13 +75,13 @@ namespace EDAccountSwitcher
                     @"C:\Program Files (x86)\Steam\steamapps\common\Elite Dangerous\MinEdLauncher.exe") ?? "";
 
             if (HideEmailToggle != null)
-                HideEmailToggle.IsOn = SettingsStore.GetBool("HideEmails", false);
+                HideEmailToggle.IsChecked = SettingsStore.GetBool("HideEmails", false);
 
             if (SoundToggle != null)
-                SoundToggle.IsOn = SettingsStore.GetBool("UiSounds", true);
+                SoundToggle.IsChecked = SettingsStore.GetBool("UiSounds", true);
 
             if (AutoExitToggle != null)
-                AutoExitToggle.IsOn = SettingsStore.GetBool("AutoExit", false);
+                AutoExitToggle.IsChecked = SettingsStore.GetBool("AutoExit", false);
 
             if (AutoExitDelayBox != null)
                 AutoExitDelayBox.Value = ReadAutoExitDelaySeconds();
@@ -86,16 +89,11 @@ namespace EDAccountSwitcher
             UpdateAutoExitDelayVisibility();
 
             string savedTheme = SettingsStore.GetString("AppTheme", "Default");
-            if (ThemeRadioButtons != null && ThemeRadioButtons.Items != null)
+            if (ThemeLightRadio != null && ThemeDarkRadio != null && ThemeSystemRadio != null)
             {
-                foreach (var item in ThemeRadioButtons.Items)
-                {
-                    if (item is RadioButton rb && rb.Tag != null && rb.Tag.ToString() == savedTheme)
-                    {
-                        ThemeRadioButtons.SelectedItem = rb;
-                        break;
-                    }
-                }
+                ThemeLightRadio.IsChecked = savedTheme == "Light";
+                ThemeDarkRadio.IsChecked = savedTheme == "Dark";
+                ThemeSystemRadio.IsChecked = savedTheme != "Light" && savedTheme != "Dark";
             }
 
             LoadLanguageSetting();
@@ -177,9 +175,7 @@ namespace EDAccountSwitcher
         {
             if (AutoExitDelayPanel == null || AutoExitToggle == null) return;
 
-            AutoExitDelayPanel.Visibility = AutoExitToggle.IsOn
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+            AutoExitDelayPanel.IsVisible = AutoExitToggle.IsChecked == true;
         }
 
         // ---------- handlers ----------
@@ -191,7 +187,7 @@ namespace EDAccountSwitcher
             if (GameLanguageComboBox.SelectedIndex >= 0 &&
                 GameLanguageComboBox.SelectedIndex < _gameLanguages.Count)
             {
-                string? newLanguage = _gameLanguages[GameLanguageComboBox.SelectedIndex].Code;
+                string newLanguage = _gameLanguages[GameLanguageComboBox.SelectedIndex].Code;
                 MinEdLauncherSettings.SetLanguage(newLanguage);
             }
         }
@@ -207,29 +203,19 @@ namespace EDAccountSwitcher
             if (language == L.Selected) return;
 
             SetSetting("AppLanguage", L.ToSettingValue(language));
-
             L.Apply(language);
         }
 
-        private void ThemeRadioButtons_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void ThemeRadio_IsCheckedChanged(object sender, RoutedEventArgs e)
         {
             if (_isInitializing) return;
-            SoundHelper.PlayClick();
 
-            if (ThemeRadioButtons.SelectedItem is RadioButton selectedRadio)
+            if (sender is RadioButton selectedRadio && selectedRadio.IsChecked == true && selectedRadio.Tag != null)
             {
+                SoundHelper.PlayClick();
                 string theme = selectedRadio.Tag.ToString();
                 SetSetting("AppTheme", theme);
-
-                if (EDAccountSwitcher.App.MainWindowInstance?.Content is FrameworkElement rootElement)
-                {
-                    rootElement.RequestedTheme = theme switch
-                    {
-                        "Light" => ElementTheme.Light,
-                        "Dark" => ElementTheme.Dark,
-                        _ => ElementTheme.Default
-                    };
-                }
+                App.ApplyTheme(theme);
             }
         }
 
@@ -237,7 +223,7 @@ namespace EDAccountSwitcher
         {
             if (_isInitializing) return;
             SoundHelper.PlayClick();
-            SetSetting("UiSounds", SoundToggle.IsOn);
+            SetSetting("UiSounds", SoundToggle.IsChecked == true);
         }
 
         private void AutoExitToggle_Toggled(object sender, RoutedEventArgs e)
@@ -246,7 +232,7 @@ namespace EDAccountSwitcher
 
             if (_isInitializing) return;
             SoundHelper.PlayClick();
-            SetSetting("AutoExit", AutoExitToggle.IsOn);
+            SetSetting("AutoExit", AutoExitToggle.IsChecked == true);
         }
 
         private void AutoExitDelayBox_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
@@ -266,16 +252,16 @@ namespace EDAccountSwitcher
         {
             if (_isInitializing) return;
             SoundHelper.PlayClick();
-            SetSetting("HideEmails", HideEmailToggle.IsOn);
+            SetSetting("HideEmails", HideEmailToggle.IsChecked == true);
         }
 
-        private DispatcherTimer? _saveSuccessTimer;
+        private DispatcherTimer _saveSuccessTimer;
 
         private void ShowSaveSuccess()
         {
             if (SaveSuccessBar == null) return;
 
-            SaveSuccessBar.Visibility = Visibility.Visible;
+            SaveSuccessBar.IsVisible = true;
             SaveSuccessBar.IsOpen = true;
 
             _saveSuccessTimer?.Stop();
@@ -286,7 +272,7 @@ namespace EDAccountSwitcher
                 if (SaveSuccessBar != null)
                 {
                     SaveSuccessBar.IsOpen = false;
-                    SaveSuccessBar.Visibility = Visibility.Collapsed;
+                    SaveSuccessBar.IsVisible = false;
                 }
             };
             _saveSuccessTimer.Start();
@@ -298,7 +284,7 @@ namespace EDAccountSwitcher
             if (SaveSuccessBar != null && SaveSuccessBar.IsOpen)
             {
                 SaveSuccessBar.IsOpen = false;
-                SaveSuccessBar.Visibility = Visibility.Collapsed;
+                SaveSuccessBar.IsVisible = false;
             }
         }
 
@@ -324,12 +310,12 @@ namespace EDAccountSwitcher
                 if (isValid)
                 {
                     PathErrorBar.IsOpen = false;
-                    PathErrorBar.Visibility = Visibility.Collapsed;
+                    PathErrorBar.IsVisible = false;
                     SavePathsButton.IsEnabled = true;
                 }
                 else
                 {
-                    PathErrorBar.Visibility = Visibility.Visible;
+                    PathErrorBar.IsVisible = true;
                     PathErrorBar.IsOpen = true;
                     SavePathsButton.IsEnabled = false;
                 }
@@ -353,7 +339,7 @@ namespace EDAccountSwitcher
                 if (SaveErrorBar != null)
                 {
                     SaveErrorBar.IsOpen = false;
-                    SaveErrorBar.Visibility = Visibility.Collapsed;
+                    SaveErrorBar.IsVisible = false;
                 }
                 ShowSaveSuccess();
                 LoadGameLanguage();
@@ -368,39 +354,49 @@ namespace EDAccountSwitcher
         private async void BrowseInstallPath_Click(object sender, RoutedEventArgs e)
         {
             SoundHelper.PlayClick();
-            var folderPicker = new Windows.Storage.Pickers.FolderPicker();
+            var storageProvider = TopLevel.GetTopLevel(this)?.StorageProvider;
+            if (storageProvider == null) return;
 
-            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(EDAccountSwitcher.App.MainWindowInstance);
-            WinRT.Interop.InitializeWithWindow.Initialize(folderPicker, hwnd);
-
-            folderPicker.SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.ComputerFolder;
-            folderPicker.FileTypeFilter.Add("*");
-
-            Windows.Storage.StorageFolder folder = await folderPicker.PickSingleFolderAsync();
-            if (folder != null)
+            var folders = await storageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
             {
-                InstallPathBox.Text = folder.Path;
+                AllowMultiple = false
+            });
+
+            if (folders != null && folders.Count > 0)
+            {
+                string localPath = folders[0].TryGetLocalPath();
+                if (!string.IsNullOrEmpty(localPath))
+                    InstallPathBox.Text = localPath;
             }
         }
 
         private async void BrowseLauncherPath_Click(object sender, RoutedEventArgs e)
         {
             SoundHelper.PlayClick();
-            var filePicker = new Windows.Storage.Pickers.FileOpenPicker();
+            var storageProvider = TopLevel.GetTopLevel(this)?.StorageProvider;
+            if (storageProvider == null) return;
 
-            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(EDAccountSwitcher.App.MainWindowInstance);
-            WinRT.Interop.InitializeWithWindow.Initialize(filePicker, hwnd);
-
-            filePicker.SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.ComputerFolder;
-            filePicker.FileTypeFilter.Add(".exe");
-            filePicker.CommitButtonText = L.Get("Settings_SelectLauncher");
-
-            Windows.Storage.StorageFile file = await filePicker.PickSingleFileAsync();
-            if (file != null)
+            var files = await storageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
+                Title = L.Get("Settings_SelectLauncher"),
+                AllowMultiple = false,
+                FileTypeFilter = new[]
+                {
+                    new FilePickerFileType("Executable")
+                    {
+                        Patterns = new[] { "*.exe" }
+                    }
+                }
+            });
+
+            if (files != null && files.Count > 0)
+            {
+                var file = files[0];
                 if (file.Name.Equals("MinEdLauncher.exe", StringComparison.OrdinalIgnoreCase))
                 {
-                    LauncherPathBox.Text = file.Path;
+                    string localPath = file.TryGetLocalPath();
+                    if (!string.IsNullOrEmpty(localPath))
+                        LauncherPathBox.Text = localPath;
                 }
                 else
                 {
@@ -408,10 +404,9 @@ namespace EDAccountSwitcher
                     {
                         Title = L.Get("Settings_InvalidExeTitle"),
                         Content = L.Get("Settings_InvalidExeMessage"),
-                        CloseButtonText = L.Get("Common_Ok"),
-                        XamlRoot = this.Content.XamlRoot
+                        CloseButtonText = L.Get("Common_Ok")
                     };
-                    await dialog.ShowAsync();
+                    await dialog.ShowAsync(App.MainWindowInstance);
                 }
             }
         }
@@ -431,7 +426,7 @@ namespace EDAccountSwitcher
             CheckUpdatesButton.IsEnabled = false;
             SetUpdateStatus(null, L.Get("Update_Checking"));
 
-            var result = await UpdateDialog.CheckAsync(this.Content.XamlRoot, manual: true);
+            var result = await UpdateDialog.CheckAsync(App.MainWindowInstance, manual: true);
 
             switch (result.State)
             {
@@ -457,15 +452,13 @@ namespace EDAccountSwitcher
 
         private void SetUpdateStatus(FontIcon icon, string text)
         {
-            UpdateOkIcon.Visibility = Visibility.Collapsed;
-            UpdateAvailableIcon.Visibility = Visibility.Collapsed;
-            UpdateFailedIcon.Visibility = Visibility.Collapsed;
+            UpdateOkIcon.IsVisible = false;
+            UpdateAvailableIcon.IsVisible = false;
+            UpdateFailedIcon.IsVisible = false;
 
             if (icon != null)
-                icon.Visibility = Visibility.Visible;
+                icon.IsVisible = true;
 
-            // цвет текста берём у иконки или у подписи версии: кисти заданы в XAML,
-            // искать их по ключу в рантайме не нужно
             UpdateStatusText.Foreground = icon != null ? icon.Foreground : UpdateVersionText.Foreground;
             UpdateStatusText.Text = text;
         }
@@ -475,38 +468,15 @@ namespace EDAccountSwitcher
             UpdateInfoBar.Severity = severity;
             UpdateInfoBar.Title = title;
             UpdateInfoBar.Message = message ?? "";
-            UpdateInfoBar.Visibility = Visibility.Visible;
-
-            // подписка до IsOpen: раскрытие меняет высоту, и прокрутку надо делать
-            // именно по факту этого изменения, а не сразу после установки флага
-            UpdateInfoBar.SizeChanged -= UpdateInfoBar_SizeChanged;
-            UpdateInfoBar.SizeChanged += UpdateInfoBar_SizeChanged;
-
-            // и ещё одна попытка после следующего кадра — на случай, когда высота
-            // не изменилась (тот же текст второй раз) и SizeChanged не сработает
-            DispatcherQueue.TryEnqueue(ScrollUpdateBarIntoView);
-
+            UpdateInfoBar.IsVisible = true;
             UpdateInfoBar.IsOpen = true;
+
+            Dispatcher.UIThread.Post(ScrollUpdateBarIntoView, DispatcherPriority.Background);
         }
 
-        private void UpdateInfoBar_SizeChanged(object sender, SizeChangedEventArgs e)
-        {
-            UpdateInfoBar.SizeChanged -= UpdateInfoBar_SizeChanged;   // одна прокрутка на показ
-            ScrollUpdateBarIntoView();
-        }
-
-        // Прокрутка страницы к результату проверки.
         private void ScrollUpdateBarIntoView()
         {
-            if (this.Content is not ScrollViewer scroll) return;
-
-            // без UpdateLayout в ScrollableHeight ещё нет высоты раскрытого баннера
-            UpdateLayout();
-            scroll.ChangeView(null, scroll.ScrollableHeight, null, true);
-
-            // и повторно после кадра: extent содержимого догоняет не мгновенно
-            DispatcherQueue.TryEnqueue(() =>
-                scroll.ChangeView(null, scroll.ScrollableHeight, null, true));
+            MainScrollViewer?.ScrollToEnd();
         }
     }
 }

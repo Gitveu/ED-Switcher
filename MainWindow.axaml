@@ -1,0 +1,43 @@
+<wnd:AppWindow
+    x:Class="EDAccountSwitcher.MainWindow"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="using:FluentAvalonia.UI.Controls"
+    xmlns:wnd="using:FluentAvalonia.UI.Windowing"
+    Title="ED Switcher"
+    Icon="avares://ED Switcher/Assets/appicon.ico"
+    Width="1200"
+    Height="720"
+    MinWidth="760"
+    MinHeight="500"
+    TransparencyLevelHint="AcrylicBlur, Mica, Blur, None"
+    Background="Transparent">
+
+    <Grid RowDefinitions="32,*">
+        <Grid x:Name="AppTitleBar" Grid.Row="0" Background="Transparent" Margin="12,0,0,0">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="12">
+                <Image Source="avares://ED Switcher/Assets/Square44x44Logo.scale-200.png" Width="16" Height="16" />
+                <TextBlock x:Name="AppTitleText" Text="ED Switcher" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <ui:NavigationView
+            x:Name="NavView"
+            Grid.Row="1"
+            Loaded="NavView_Loaded"
+            SelectionChanged="NavView_SelectionChanged"
+            PaneOpening="NavView_PaneOpening"
+            PaneClosing="NavView_PaneClosing"
+            DisplayModeChanged="NavView_DisplayModeChanged"
+            IsBackButtonVisible="False"
+            IsSettingsVisible="True">
+
+            <ui:NavigationView.MenuItems>
+                <ui:NavigationViewItem Content="Overview" Tag="OverviewPage" IconSource="Home" />
+                <ui:NavigationViewItem Content="Add Account" Tag="AddAccountPage" IconSource="Add" />
+            </ui:NavigationView.MenuItems>
+
+            <ContentControl x:Name="ContentHost" Padding="24" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+        </ui:NavigationView>
+    </Grid>
+</wnd:AppWindow>

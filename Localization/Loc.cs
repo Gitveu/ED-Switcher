@@ -1,12 +1,20 @@
-﻿using Microsoft.UI.Xaml.Markup;
+﻿using System;
+using Avalonia.Markup.Xaml;
 
 namespace EDAccountSwitcher.Localization
 {
-    [MarkupExtensionReturnType(ReturnType = typeof(string))]
     public sealed class Loc : MarkupExtension
     {
         public string Key { get; set; }
 
-        protected override object ProvideValue() => LocalizationManager.Get(Key);
+        public Loc() { }
+
+        public Loc(string key)
+        {
+            Key = key;
+        }
+
+        public override object ProvideValue(IServiceProvider serviceProvider) =>
+            LocalizationManager.Get(Key);
     }
 }

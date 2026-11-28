@@ -1,0 +1,256 @@
+<UserControl
+    x:Class="EDAccountSwitcher.OverviewPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="using:FluentAvalonia.UI.Controls"
+    xmlns:loc="using:EDAccountSwitcher.Localization"
+    xmlns:local="using:EDAccountSwitcher"
+    Background="Transparent">
+
+    <Grid ColumnDefinitions="5*,6*" ColumnSpacing="24" Margin="0,0,0,12">
+        <Grid Grid.Column="0" RowDefinitions="Auto,*">
+            <StackPanel Grid.Row="0" Spacing="16">
+                <TextBlock
+                    Text="{loc:Loc Key=Overview_Title}"
+                    Theme="{StaticResource TitleTextBlockStyle}" />
+
+                <ListBox
+                    x:Name="AccountsListView"
+                    SelectionMode="Single"
+                    CornerRadius="8"
+                    BorderThickness="1"
+                    BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}"
+                    Background="{DynamicResource LayerFillColorDefaultBrush}">
+
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="local:Account">
+                            <Grid
+                                Margin="4,8"
+                                Background="Transparent"
+                                ColumnDefinitions="*,Auto"
+                                ColumnSpacing="8">
+
+                                <Grid.ContextFlyout>
+                                    <MenuFlyout>
+                                        <MenuItem
+                                            Header="{loc:Loc Key=Overview_DeleteAccount}"
+                                            Click="DeleteAccount_Click">
+                                            <MenuItem.Icon>
+                                                <ui:SymbolIcon Symbol="Delete" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                    </MenuFlyout>
+                                </Grid.ContextFlyout>
+
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock
+                                        Text="{Binding ProfileName}"
+                                        FontWeight="SemiBold"
+                                        FontSize="16" />
+
+                                    <TextBlock
+                                        Text="{Binding Email}"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+
+                                <StackPanel
+                                    Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center"
+                                    Spacing="2">
+
+                                    <Button
+                                        Content="↑"
+                                        Tag="{Binding}"
+                                        Click="MoveAccountUp_Click"
+                                        Padding="8,4"
+                                        MinWidth="32"
+                                        ToolTip.Tip="Переместить аккаунт вверх" />
+
+                                    <Button
+                                        Content="↓"
+                                        Tag="{Binding}"
+                                        Click="MoveAccountDown_Click"
+                                        Padding="8,4"
+                                        MinWidth="32"
+                                        ToolTip.Tip="Переместить аккаунт вниз" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </StackPanel>
+
+            <StackPanel
+                Grid.Row="1"
+                Spacing="12"
+                VerticalAlignment="Bottom"
+                Margin="0,40,0,0">
+
+                <TextBlock
+                    Text="{loc:Loc Key=Overview_CommanderTools}"
+                    FontWeight="SemiBold"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                    <HyperlinkButton
+                        Grid.Row="0"
+                        Grid.Column="0"
+                        Content="INARA"
+                        NavigateUri="https://inara.cz/"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="4" />
+
+                    <HyperlinkButton
+                        Grid.Row="0"
+                        Grid.Column="1"
+                        Content="EDSM"
+                        NavigateUri="https://www.edsm.net/"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="4" />
+
+                    <HyperlinkButton
+                        Grid.Row="1"
+                        Grid.Column="0"
+                        Content="{loc:Loc Key=Overview_Spansh}"
+                        NavigateUri="https://spansh.co.uk/"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="4" />
+
+                    <HyperlinkButton
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        Content="{loc:Loc Key=Overview_Edsy}"
+                        NavigateUri="https://edsy.org/"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="4" />
+                </Grid>
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Column="1" RowDefinitions="Auto,*">
+            <Border
+                Grid.Row="0"
+                Padding="16"
+                CornerRadius="8"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1">
+
+                <StackPanel Spacing="12">
+                    <TextBlock
+                        Text="{loc:Loc Key=Overview_LaunchOptions}"
+                        FontWeight="SemiBold" />
+
+                    <ComboBox
+                        x:Name="ProductComboBox"
+                        HorizontalAlignment="Stretch"
+                        PlaceholderText="{loc:Loc Key=Overview_SelectProduct}"
+                        DisplayMemberBinding="{Binding Name}" />
+
+                    <CheckBox
+                        x:Name="VrModeCheckBox"
+                        Content="{loc:Loc Key=Overview_VrMode}" />
+
+                    <Button
+                        x:Name="LaunchButton"
+                        Content="{loc:Loc Key=Overview_LaunchGame}"
+                        Classes="accent"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Click="LaunchButton_Click" />
+                </StackPanel>
+            </Border>
+
+            <Border
+                Grid.Row="1"
+                Margin="0,16,0,0"
+                CornerRadius="8"
+                Background="#0A0A0A"
+                BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}"
+                BorderThickness="1">
+
+                <Grid RowDefinitions="Auto,*">
+                    <Grid Grid.Row="0" Margin="16,12,16,8" ColumnDefinitions="*,Auto">
+                        <TextBlock
+                            Grid.Column="0"
+                            Text="{loc:Loc Key=Overview_ConsoleOutput}"
+                            Foreground="White"
+                            FontWeight="SemiBold"
+                            VerticalAlignment="Center" />
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+                            <Button
+                                x:Name="CopyConsoleButton"
+                                Click="CopyConsole_Click"
+                                Padding="6"
+                                Background="Transparent"
+                                BorderBrush="Transparent">
+                                <ui:FontIcon
+                                    Glyph="&#xE8C8;"
+                                    FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                    FontSize="14"
+                                    Foreground="White" />
+                            </Button>
+
+                            <Button
+                                x:Name="SaveConsoleButton"
+                                Click="SaveConsole_Click"
+                                Padding="6"
+                                Background="Transparent"
+                                BorderBrush="Transparent">
+                                <ui:FontIcon
+                                    Glyph="&#xE792;"
+                                    FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                    FontSize="14"
+                                    Foreground="White" />
+                            </Button>
+
+                            <Button
+                                x:Name="ClearConsoleButton"
+                                Click="ClearConsole_Click"
+                                Padding="6"
+                                Background="Transparent"
+                                BorderBrush="Transparent">
+                                <ui:FontIcon
+                                    Glyph="&#xE74D;"
+                                    FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                    FontSize="14"
+                                    Foreground="White" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <ScrollViewer
+                        x:Name="LogScrollViewer"
+                        Grid.Row="1"
+                        Padding="16,0,16,16"
+                        VerticalScrollBarVisibility="Auto">
+
+                        <SelectableTextBlock
+                            x:Name="LogTextBlock"
+                            FontFamily="Cascadia Code, Consolas"
+                            Foreground="#10B981"
+                            TextWrapping="Wrap" />
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

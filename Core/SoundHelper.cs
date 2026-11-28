@@ -2,12 +2,14 @@
 using System.IO;
 using System.Linq;
 using System.Media;
+using System.Reflection;
 
 namespace EDAccountSwitcher.Core
 {
     public static class SoundHelper
     {
         private static SoundPlayer _player;
+        private static MemoryStream _embeddedStream;
 
         private static bool? _soundsEnabled;
 
@@ -21,6 +23,25 @@ namespace EDAccountSwitcher.Core
                 {
                     _player = new SoundPlayer(soundPath);
                     _player.LoadAsync();
+                }
+                else
+                {
+                    Assembly assembly = typeof(SoundHelper).Assembly;
+                    string resourceName = assembly.GetManifestResourceNames()
+                        .FirstOrDefault(n => n.EndsWith(".click.wav", StringComparison.OrdinalIgnoreCase));
+
+                    if (resourceName != null)
+                    {
+                        using Stream resourceStream = assembly.GetManifestResourceStream(resourceName);
+                        if (resourceStream != null)
+                        {
+                            _embeddedStream = new MemoryStream();
+                            resourceStream.CopyTo(_embeddedStream);
+                            _embeddedStream.Position = 0;
+                            _player = new SoundPlayer(_embeddedStream);
+                            _player.LoadAsync();
+                        }
+                    }
                 }
             }
             catch { }

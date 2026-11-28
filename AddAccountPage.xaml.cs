@@ -1,21 +1,20 @@
 using System;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Media;
 using EDAccountSwitcher.Core;
-using EDAccountSwitcher.Localization;
 using L = EDAccountSwitcher.Localization.LocalizationManager;
 
 namespace EDAccountSwitcher
 {
-    public sealed partial class AddAccountPage : Page
+    public sealed partial class AddAccountPage : UserControl
     {
         private string _encCode = null;
         private FrontierAuth _auth;
 
         public AddAccountPage()
         {
-            this.InitializeComponent();
+            InitializeComponent();
 
             string machineId = MachineId.GetId();
             _auth = new FrontierAuth(machineId);
@@ -27,16 +26,15 @@ namespace EDAccountSwitcher
 
         private async void AuthButton_Click(object sender, RoutedEventArgs e)
         {
-            ErrorText.Visibility = Visibility.Collapsed;
-            LoadingRing.IsActive = true;
-            LoadingRing.Visibility = Visibility.Visible;
+            ErrorText.IsVisible = false;
+            LoadingRing.IsVisible = true;
             AuthButton.IsEnabled = false;
 
             try
             {
-                string profile = ProfileBox.Text.Trim();
-                string email = EmailBox.Text.Trim();
-                string password = PasswordBox.Password;
+                string profile = (ProfileBox.Text ?? string.Empty).Trim();
+                string email = (EmailBox.Text ?? string.Empty).Trim();
+                string password = PasswordBox.Text ?? string.Empty;
 
                 if (string.IsNullOrEmpty(profile) || string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
                 {
@@ -44,9 +42,9 @@ namespace EDAccountSwitcher
                     return;
                 }
 
-                if (_encCode != null && TwoFactorPanel.Visibility == Visibility.Visible)
+                if (_encCode != null && TwoFactorPanel.IsVisible)
                 {
-                    string code = TwoFactorBox.Text.Trim();
+                    string code = (TwoFactorBox.Text ?? string.Empty).Trim();
                     if (string.IsNullOrEmpty(code))
                     {
                         ShowMessage(L.Get("AddAccount_EnterCode"));
@@ -74,7 +72,7 @@ namespace EDAccountSwitcher
                     else if (signResult is SignInResult.RequiresTwoFactor req2fa)
                     {
                         _encCode = req2fa.EncCode;
-                        TwoFactorPanel.Visibility = Visibility.Visible;
+                        TwoFactorPanel.IsVisible = true;
                         AuthButton.Content = L.Get("AddAccount_SubmitCode");
                     }
                     else if (signResult is SignInResult.Error err)
@@ -89,8 +87,7 @@ namespace EDAccountSwitcher
             }
             finally
             {
-                LoadingRing.IsActive = false;
-                LoadingRing.Visibility = Visibility.Collapsed;
+                LoadingRing.IsVisible = false;
                 AuthButton.IsEnabled = true;
             }
         }
@@ -107,9 +104,9 @@ namespace EDAccountSwitcher
 
                 ProfileBox.Text = "";
                 EmailBox.Text = "";
-                PasswordBox.Password = "";
+                PasswordBox.Text = "";
                 TwoFactorBox.Text = "";
-                TwoFactorPanel.Visibility = Visibility.Collapsed;
+                TwoFactorPanel.IsVisible = false;
                 AuthButton.Content = L.Get("AddAccount_AuthButton");
                 _encCode = null;
 
@@ -129,11 +126,11 @@ namespace EDAccountSwitcher
         private void ShowMessage(string message, bool isSuccess = false)
         {
             ErrorText.Foreground = new SolidColorBrush(isSuccess
-                ? Microsoft.UI.Colors.LightGreen
-                : Microsoft.UI.Colors.OrangeRed);
+                ? Colors.LightGreen
+                : Colors.OrangeRed);
 
             ErrorText.Text = message;
-            ErrorText.Visibility = Visibility.Visible;
+            ErrorText.IsVisible = true;
         }
     }
 }

@@ -187,7 +187,10 @@ namespace EDSwitcher.Tests
             var known = LoadEmbeddedStrings("en").Keys;
             var missing = new List<string>();
 
-            foreach (string xaml in Directory.GetFiles(root, "*.xaml", SearchOption.AllDirectories))
+            var xamlFiles = Directory.GetFiles(root, "*.axaml", SearchOption.AllDirectories)
+                .Concat(Directory.GetFiles(root, "*.xaml", SearchOption.AllDirectories));
+
+            foreach (string xaml in xamlFiles)
             {
                 if (IsBuildArtifact(xaml)) continue;
 

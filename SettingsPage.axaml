@@ -1,0 +1,308 @@
+<UserControl
+    x:Class="EDAccountSwitcher.SettingsPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="using:FluentAvalonia.UI.Controls"
+    xmlns:loc="using:EDAccountSwitcher.Localization"
+    Background="Transparent">
+
+    <ScrollViewer x:Name="MainScrollViewer" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="24" Spacing="24" MaxWidth="800" HorizontalAlignment="Left">
+
+            <TextBlock Text="{loc:Loc Key=Settings_Title}" Theme="{StaticResource TitleTextBlockStyle}" Margin="0,0,0,12" />
+
+            <ui:InfoBar x:Name="SaveErrorBar" IsOpen="False" IsVisible="False" Severity="Error" Closed="InfoBar_Closed" />
+
+            <!-- Appearance & Behavior -->
+            <StackPanel Spacing="12">
+                <TextBlock Text="{loc:Loc Key=Settings_AppearanceSection}" Theme="{StaticResource SubtitleTextBlockStyle}" />
+                <Border
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="16">
+                    <StackPanel Spacing="16">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc Key=Settings_Theme}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock
+                                Text="{loc:Loc Key=Settings_ThemeDesc}"
+                                Theme="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                        <StackPanel x:Name="ThemeRadioPanel" Spacing="4">
+                            <RadioButton x:Name="ThemeLightRadio" GroupName="AppThemeGroup" Content="{loc:Loc Key=Settings_ThemeLight}" Tag="Light" IsCheckedChanged="ThemeRadio_IsCheckedChanged" />
+                            <RadioButton x:Name="ThemeDarkRadio" GroupName="AppThemeGroup" Content="{loc:Loc Key=Settings_ThemeDark}" Tag="Dark" IsCheckedChanged="ThemeRadio_IsCheckedChanged" />
+                            <RadioButton x:Name="ThemeSystemRadio" GroupName="AppThemeGroup" Content="{loc:Loc Key=Settings_ThemeSystem}" Tag="Default" IsCheckedChanged="ThemeRadio_IsCheckedChanged" />
+                        </StackPanel>
+
+                        <Border Height="1" Background="{DynamicResource CardStrokeColorDefaultBrush}" Margin="-16,8,-16,8" />
+
+                        <!-- Language -->
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                <TextBlock Text="{loc:Loc Key=Settings_Language}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock
+                                    Text="{loc:Loc Key=Settings_LanguageDesc}"
+                                    TextWrapping="Wrap"
+                                    Theme="{StaticResource CaptionTextBlockStyle}"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                            <ComboBox
+                                x:Name="LanguageComboBox"
+                                Grid.Column="1"
+                                MinWidth="200"
+                                VerticalAlignment="Center"
+                                SelectionChanged="LanguageComboBox_SelectionChanged">
+                                <ComboBoxItem x:Name="SystemLanguageItem" Tag="System" />
+                                <ComboBoxItem Content="{loc:Loc Key=Settings_LanguageEnglish}" Tag="en" />
+                                <ComboBoxItem Content="{loc:Loc Key=Settings_LanguageRussian}" Tag="ru" />
+                                <ComboBoxItem Content="{loc:Loc Key=Settings_LanguageBelarusian}" Tag="be" />
+                            </ComboBox>
+                        </Grid>
+
+                        <Border Height="1" Background="{DynamicResource CardStrokeColorDefaultBrush}" Margin="-16,8,-16,8" />
+
+                        <!-- Game Language -->
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                <TextBlock Text="{loc:Loc Key=Settings_GameLanguage}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock
+                                    Text="{loc:Loc Key=Settings_GameLanguageDesc}"
+                                    TextWrapping="Wrap"
+                                    Theme="{StaticResource CaptionTextBlockStyle}"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                            <ComboBox
+                                x:Name="GameLanguageComboBox"
+                                Grid.Column="1"
+                                MinWidth="200"
+                                VerticalAlignment="Center"
+                                SelectionChanged="GameLanguageComboBox_SelectionChanged" />
+                        </Grid>
+
+                        <Border Height="1" Background="{DynamicResource CardStrokeColorDefaultBrush}" Margin="-16,8,-16,8" />
+
+                        <!-- Interface sounds -->
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                <TextBlock Text="{loc:Loc Key=Settings_Sounds}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock
+                                    Text="{loc:Loc Key=Settings_SoundsDesc}"
+                                    Theme="{StaticResource CaptionTextBlockStyle}"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                            <ToggleSwitch
+                                x:Name="SoundToggle"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                OffContent="{loc:Loc Key=Settings_Off}"
+                                OnContent="{loc:Loc Key=Settings_On}"
+                                IsCheckedChanged="SoundToggle_Toggled" />
+                        </Grid>
+
+                        <Border Height="1" Background="{DynamicResource CardStrokeColorDefaultBrush}" Margin="-16,8,-16,8" />
+
+                        <!-- Auto Exit -->
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                <TextBlock Text="{loc:Loc Key=Settings_AutoExit}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock
+                                    Text="{loc:Loc Key=Settings_AutoExitDesc}"
+                                    TextWrapping="Wrap"
+                                    Theme="{StaticResource CaptionTextBlockStyle}"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                            <ToggleSwitch
+                                x:Name="AutoExitToggle"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                OffContent="{loc:Loc Key=Settings_Off}"
+                                OnContent="{loc:Loc Key=Settings_On}"
+                                IsCheckedChanged="AutoExitToggle_Toggled" />
+                        </Grid>
+
+                        <StackPanel x:Name="AutoExitDelayPanel" Spacing="4" IsVisible="False">
+                            <TextBlock Text="{loc:Loc Key=Settings_ExitDelay}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock
+                                Text="{loc:Loc Key=Settings_ExitDelayDesc}"
+                                TextWrapping="Wrap"
+                                Theme="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <ui:NumberBox
+                                x:Name="AutoExitDelayBox"
+                                Minimum="0"
+                                Maximum="60"
+                                SmallChange="1"
+                                LargeChange="5"
+                                SpinButtonPlacementMode="Compact"
+                                Width="140"
+                                HorizontalAlignment="Left"
+                                ValueChanged="AutoExitDelayBox_ValueChanged" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Privacy -->
+            <StackPanel Spacing="12">
+                <TextBlock Text="{loc:Loc Key=Settings_PrivacySection}" Theme="{StaticResource SubtitleTextBlockStyle}" />
+                <Border
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="16">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                            <TextBlock Text="{loc:Loc Key=Settings_HideEmails}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock
+                                Text="{loc:Loc Key=Settings_HideEmailsDesc}"
+                                Theme="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                        <ToggleSwitch
+                            x:Name="HideEmailToggle"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            OffContent="{loc:Loc Key=Settings_Off}"
+                            OnContent="{loc:Loc Key=Settings_On}"
+                            IsCheckedChanged="HideEmailToggle_Toggled" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <!-- Game Directories -->
+            <StackPanel Spacing="12">
+                <TextBlock Text="{loc:Loc Key=Settings_DirectoriesSection}" Theme="{StaticResource SubtitleTextBlockStyle}" />
+
+                <ui:InfoBar
+                    x:Name="PathErrorBar"
+                    IsOpen="False"
+                    IsVisible="False"
+                    Severity="Error"
+                    Title="{loc:Loc Key=Settings_InvalidPathTitle}"
+                    Message="{loc:Loc Key=Settings_InvalidPathMessage}"
+                    Closed="InfoBar_Closed" />
+
+                <Border
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="16">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                <TextBlock Text="{loc:Loc Key=Settings_InstallPath}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBox x:Name="InstallPathBox" Margin="0,8,0,0" TextChanged="InstallPathBox_TextChanged" Width="400" HorizontalAlignment="Left" />
+                            </StackPanel>
+                            <Button Content="{loc:Loc Key=Settings_Browse}" Grid.Column="1" VerticalAlignment="Bottom" Click="BrowseInstallPath_Click" />
+                        </Grid>
+
+                        <Border Height="1" Background="{DynamicResource CardStrokeColorDefaultBrush}" Margin="-16,8,-16,8" />
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                <TextBlock Text="{loc:Loc Key=Settings_LauncherPath}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBox x:Name="LauncherPathBox" Margin="0,8,0,0" TextChanged="LauncherPathBox_TextChanged" Width="400" HorizontalAlignment="Left" />
+                            </StackPanel>
+                            <Button Content="{loc:Loc Key=Settings_Browse}" Grid.Column="1" VerticalAlignment="Bottom" Click="BrowseLauncherPath_Click" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <ui:InfoBar
+                    x:Name="SaveSuccessBar"
+                    IsOpen="False"
+                    IsVisible="False"
+                    Severity="Success"
+                    Message="{loc:Loc Key=Settings_DirectoriesSaved}"
+                    Closed="InfoBar_Closed" />
+
+                <Button
+                    x:Name="SavePathsButton"
+                    Content="{loc:Loc Key=Settings_SaveDirectories}"
+                    Classes="accent"
+                    HorizontalAlignment="Right"
+                    Click="SaveButton_Click" />
+            </StackPanel>
+
+            <!-- About -->
+            <StackPanel Spacing="8" Margin="0,16,0,0">
+                <TextBlock Text="{loc:Loc Key=Settings_AboutSection}" FontWeight="SemiBold" />
+                <StackPanel Spacing="2">
+                    <TextBlock x:Name="AboutVersionText" Text="ED Account Switcher" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Text="Copyright © 2026 Cybertveu. All rights XDDDD." Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <HyperlinkButton Content="{loc:Loc Key=Settings_GitHubRepo}" NavigateUri="https://github.com/Gitveu/ED-Switcher" Margin="-12,4,0,0" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Updates -->
+            <Border
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="16">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:Loc Key=Settings_AppVersion}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <TextBlock
+                                x:Name="UpdateVersionText"
+                                Theme="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <ui:FontIcon
+                                x:Name="UpdateOkIcon"
+                                FontSize="12"
+                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                Glyph="&#xE73E;"
+                                Foreground="{DynamicResource SystemFillColorSuccessBrush}"
+                                IsVisible="False" />
+                            <ui:FontIcon
+                                x:Name="UpdateAvailableIcon"
+                                FontSize="12"
+                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                Glyph="&#xE896;"
+                                Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                IsVisible="False" />
+                            <ui:FontIcon
+                                x:Name="UpdateFailedIcon"
+                                FontSize="12"
+                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                Glyph="&#xE783;"
+                                Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                IsVisible="False" />
+                            <TextBlock x:Name="UpdateStatusText" Theme="{StaticResource CaptionTextBlockStyle}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Button
+                        Grid.Column="1"
+                        x:Name="CheckUpdatesButton"
+                        Click="CheckUpdatesButton_Click"
+                        VerticalAlignment="Center"
+                        Width="36"
+                        Height="36"
+                        Padding="0"
+                        CornerRadius="18"
+                        Background="{DynamicResource AccentFillColorDefaultBrush}">
+                        <ui:FontIcon
+                            Glyph="&#xE72C;"
+                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                            FontSize="14"
+                            Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                    </Button>
+                </Grid>
+            </Border>
+
+            <ui:InfoBar
+                x:Name="UpdateInfoBar"
+                IsOpen="False"
+                IsVisible="False"
+                IsClosable="True"
+                Closed="InfoBar_Closed" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

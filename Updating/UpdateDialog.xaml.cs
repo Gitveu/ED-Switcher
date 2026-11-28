@@ -2,8 +2,10 @@ using System;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using FluentAvalonia.UI.Controls;
 using EDAccountSwitcher.Localization;
 
 namespace EDAccountSwitcher.Updating
@@ -29,6 +31,13 @@ namespace EDAccountSwitcher.Updating
         private bool _skipRequested;
         private bool _busy;
 
+        protected override Type StyleKeyOverride => typeof(ContentDialog);
+
+        public UpdateDialog()
+        {
+            InitializeComponent();
+        }
+
         public UpdateDialog(UpdateInfo info)
         {
             _info = info;
@@ -45,10 +54,10 @@ namespace EDAccountSwitcher.Updating
 
         // manual: true — запрос из настроек, пропущенная версия предлагается снова.
         // Диалог показывается только когда обновление есть; результат проверки отдаётся наружу.
-        public static async Task<UpdateCheckResult> CheckAsync(XamlRoot xamlRoot, bool manual = false)
+        public static async Task<UpdateCheckResult> CheckAsync(TopLevel host, bool manual = false)
         {
-            if (xamlRoot == null)
-                return new UpdateCheckResult { State = UpdateCheckState.Failed, Error = "XamlRoot is null" };
+            if (host == null)
+                return new UpdateCheckResult { State = UpdateCheckState.Failed, Error = "Host window is null" };
 
             UpdateInfo info;
             try
@@ -73,7 +82,6 @@ namespace EDAccountSwitcher.Updating
                 {
                     var manualDialog = new ContentDialog
                     {
-                        XamlRoot = xamlRoot,
                         Title = LocalizationManager.Get("Update_Title"),
                         Content = LocalizationManager.Get("Update_Manual") + "\n" + error,
                         PrimaryButtonText = LocalizationManager.Get("Update_OpenPage"),
@@ -81,7 +89,7 @@ namespace EDAccountSwitcher.Updating
                         DefaultButton = ContentDialogButton.Primary
                     };
 
-                    if (await manualDialog.ShowAsync() == ContentDialogResult.Primary)
+                    if (await manualDialog.ShowAsync(host) == ContentDialogResult.Primary)
                         UpdateService.OpenReleasePage();
                 }
 
@@ -93,8 +101,8 @@ namespace EDAccountSwitcher.Updating
                 };
             }
 
-            var dialog = new UpdateDialog(info) { XamlRoot = xamlRoot };
-            await dialog.ShowAsync();
+            var dialog = new UpdateDialog(info);
+            await dialog.ShowAsync(host);
 
             if (dialog._skipRequested)
             {
@@ -125,15 +133,15 @@ namespace EDAccountSwitcher.Updating
 
         private async void OnUpdateClick(object sender, RoutedEventArgs e)
         {
-            ActionRow.Visibility = Visibility.Collapsed;
-            CancelButton.Visibility = Visibility.Visible;
+            ActionRow.IsVisible = false;
+            CancelButton.IsVisible = true;
 
             _busy = true;
             _cts = new CancellationTokenSource();
 
-            Progress.Visibility = Visibility.Visible;
+            Progress.IsVisible = true;
             Progress.IsIndeterminate = true;
-            StatusText.Visibility = Visibility.Visible;
+            StatusText.IsVisible = true;
             StatusText.Text = LocalizationManager.Get("Update_Starting");
 
             var token = _cts.Token;
@@ -191,19 +199,16 @@ namespace EDAccountSwitcher.Updating
 
         private void RestoreUi()
         {
-            Progress.Visibility = Visibility.Collapsed;
+            Progress.IsVisible = false;
             Progress.IsIndeterminate = false;
             Progress.Value = 0;
 
-            CancelButton.Visibility = Visibility.Collapsed;
-            ActionRow.Visibility = Visibility.Visible;
+            CancelButton.IsVisible = false;
+            ActionRow.IsVisible = true;
         }
 
         // ---------- заметки ----------
 
-        // Из тела релиза берём только секцию «What's new» вместе с её подзаголовками.
-        // Всё, что идёт после следующего заголовка того же или более высокого уровня,
-        // в диалог не попадает: Features, Installation, Requirements и прочее.
         private static string ExtractWhatsNew(string markdown)
         {
             var text = markdown.Replace("\r\n", "\n").Replace('\r', '\n').Replace('\u2019', '\'');
@@ -240,12 +245,11 @@ namespace EDAccountSwitcher.Updating
                     return string.Join("\n", lines, start, i - start);
             }
 
-            if (start < 0) return markdown;   // заголовка нет — показываем тело целиком
+            if (start < 0) return markdown;
 
             return string.Join("\n", lines, start, lines.Length - start);
         }
 
-        // Упрощённый markdown: заголовки, жирный, ссылки, списки
         private void RenderNotes(string markdown)
         {
             NotesHost.Children.Clear();
@@ -263,7 +267,7 @@ namespace EDAccountSwitcher.Updating
                 if (text.Length == 0) continue;
 
                 var block = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap };
-                if (isHeading) block.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+                if (isHeading) block.FontWeight = FontWeight.SemiBold;
                 NotesHost.Children.Add(block);
             }
         }

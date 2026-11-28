@@ -1,5 +1,9 @@
 ﻿using System.Threading.Tasks;
-using Microsoft.UI.Xaml;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Markup.Xaml;
+using Avalonia.Styling;
+using Avalonia.Threading;
 using EDAccountSwitcher.Core;
 using EDAccountSwitcher.Localization;
 using EDAccountSwitcher.Updating;
@@ -8,33 +12,51 @@ namespace EDAccountSwitcher
 {
     public partial class App : Application
     {
-        public static Window MainWindowInstance { get; set; }
+        public static MainWindow MainWindowInstance { get; set; }
 
-        public App()
+        public override void Initialize()
         {
-            this.InitializeComponent();
+            AvaloniaXamlLoader.Load(this);
         }
 
-        protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
+        public override void OnFrameworkInitializationCompleted()
         {
-            // Must run before any XAML page is loaded: {loc:Loc} reads the strings at load time.
+            // Must run before any AXAML page is loaded: {loc:Loc} reads the strings at load time.
             LocalizationManager.Initialize(SettingsStore.GetString("AppLanguage", "System"));
+            ApplyTheme(SettingsStore.GetString("AppTheme", "Default"));
 
-            MainWindowInstance = new MainWindow();
-            MainWindowInstance.Activate();
+            if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            {
+                MainWindowInstance = new MainWindow();
+                desktop.MainWindow = MainWindowInstance;
 
-            _ = CheckForUpdatesAsync();
+                _ = CheckForUpdatesAsync();
+            }
+
+            base.OnFrameworkInitializationCompleted();
+        }
+
+        public static void ApplyTheme(string theme)
+        {
+            if (Current == null) return;
+
+            Current.RequestedThemeVariant = theme switch
+            {
+                "Light" => ThemeVariant.Light,
+                "Dark" => ThemeVariant.Dark,
+                _ => ThemeVariant.Default
+            };
         }
 
         private static async Task CheckForUpdatesAsync()
         {
             await Task.Delay(4000);   // не мешаем первой отрисовке
 
-            for (var i = 0; i < 20 && MainWindowInstance?.Content?.XamlRoot == null; i++)
-                await Task.Delay(500);
-
-            var root = MainWindowInstance?.Content?.XamlRoot;
-            if (root != null) await UpdateDialog.CheckAsync(root);
+            await Dispatcher.UIThread.InvokeAsync(async () =>
+            {
+                if (MainWindowInstance != null)
+                    await UpdateDialog.CheckAsync(MainWindowInstance);
+            });
         }
     }
 }

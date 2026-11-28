@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 
 namespace EDAccountSwitcher.Localization
@@ -90,13 +91,39 @@ namespace EDAccountSwitcher.Localization
         {
             var tags = new List<string>();
 
-            try { tags.AddRange(Windows.System.UserProfile.GlobalizationPreferences.Languages); }
+            try { tags.AddRange(GetWindowsPreferredLanguages()); }
             catch { }
 
             try { tags.Add(CultureInfo.CurrentUICulture.Name); } catch { }
             try { tags.Add(CultureInfo.InstalledUICulture.Name); } catch { }
 
             return tags.Where(t => !string.IsNullOrWhiteSpace(t));
+        }
+
+        private const uint MuiLanguageName = 0x8;
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern bool GetUserPreferredUILanguages(
+            uint dwFlags,
+            out uint pulNumLanguages,
+            char[] pwszLanguagesBuffer,
+            ref uint pcchLanguagesBuffer);
+
+        private static IEnumerable<string> GetWindowsPreferredLanguages()
+        {
+            if (!OperatingSystem.IsWindows())
+                return Enumerable.Empty<string>();
+
+            uint bufferSize = 0;
+            if (!GetUserPreferredUILanguages(MuiLanguageName, out _, null, ref bufferSize) || bufferSize == 0)
+                return Enumerable.Empty<string>();
+
+            var buffer = new char[bufferSize];
+            if (!GetUserPreferredUILanguages(MuiLanguageName, out _, buffer, ref bufferSize))
+                return Enumerable.Empty<string>();
+
+            return new string(buffer, 0, (int)bufferSize)
+                .Split('\0', StringSplitOptions.RemoveEmptyEntries);
         }
 
         private static void ApplyCulture(string tag)

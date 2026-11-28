@@ -1,0 +1,54 @@
+<UserControl
+    x:Class="EDAccountSwitcher.AddAccountPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="using:FluentAvalonia.UI.Controls"
+    xmlns:loc="using:EDAccountSwitcher.Localization"
+    Background="Transparent">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="24" Spacing="16" Width="460" MaxWidth="500" HorizontalAlignment="Left">
+            <TextBlock Text="{loc:Loc Key=AddAccount_Title}" Theme="{StaticResource TitleTextBlockStyle}" Margin="0,0,0,12" />
+
+            <TextBlock x:Name="ErrorText" Foreground="OrangeRed" TextWrapping="Wrap" IsVisible="False" Margin="0,0,0,16" />
+
+            <StackPanel Spacing="4">
+                <TextBlock Text="{loc:Loc Key=AddAccount_ProfileName}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBox x:Name="ProfileBox" />
+            </StackPanel>
+
+            <StackPanel Spacing="4">
+                <TextBlock Text="{loc:Loc Key=AddAccount_Email}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBox x:Name="EmailBox" />
+            </StackPanel>
+
+            <StackPanel Spacing="4">
+                <TextBlock Text="{loc:Loc Key=AddAccount_Password}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBox x:Name="PasswordBox" PasswordChar="●" Classes="revealPasswordButton" />
+            </StackPanel>
+
+            <StackPanel x:Name="TwoFactorPanel" Spacing="4" IsVisible="False">
+                <TextBlock Text="{loc:Loc Key=AddAccount_TwoFactor}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBox x:Name="TwoFactorBox" />
+            </StackPanel>
+
+            <Button
+                x:Name="AuthButton"
+                Content="{loc:Loc Key=AddAccount_AuthButton}"
+                Classes="accent"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center"
+                Click="AuthButton_Click"
+                Margin="0,16,0,0" />
+
+            <ui:ProgressRing
+                x:Name="LoadingRing"
+                IsIndeterminate="True"
+                IsVisible="False"
+                Width="32"
+                Height="32"
+                HorizontalAlignment="Center"
+                Margin="0,16,0,0" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
