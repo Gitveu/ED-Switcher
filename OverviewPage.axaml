@@ -5,14 +5,45 @@
     xmlns:ui="using:FluentAvalonia.UI.Controls"
     xmlns:loc="using:EDAccountSwitcher.Localization"
     xmlns:local="using:EDAccountSwitcher"
+    xmlns:core="using:EDAccountSwitcher.Core"
     Background="Transparent">
 
     <Grid ColumnDefinitions="5*,6*" ColumnSpacing="24" Margin="0,0,0,12">
         <Grid Grid.Column="0" RowDefinitions="Auto,*">
             <StackPanel Grid.Row="0" Spacing="16">
-                <TextBlock
-                    Text="{loc:Loc Key=Overview_Title}"
-                    Theme="{StaticResource TitleTextBlockStyle}" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock
+                        Grid.Column="0"
+                        Text="{loc:Loc Key=Overview_Title}"
+                        Theme="{StaticResource TitleTextBlockStyle}"
+                        VerticalAlignment="Center" />
+
+                    <Button
+                        x:Name="ServerStatusButton"
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Padding="10,5"
+                        CornerRadius="14"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        Click="ServerStatusButton_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                            <Ellipse
+                                x:Name="ServerStatusDot"
+                                Width="8"
+                                Height="8"
+                                Fill="#9CA3AF"
+                                VerticalAlignment="Center" />
+                            <TextBlock
+                                x:Name="ServerStatusText"
+                                Text="{loc:Loc Key=ServerStatus_Checking}"
+                                FontSize="12"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
 
                 <ListBox
                     x:Name="AccountsListView"
@@ -158,11 +189,31 @@
                         Text="{loc:Loc Key=Overview_LaunchOptions}"
                         FontWeight="SemiBold" />
 
-                    <ComboBox
-                        x:Name="ProductComboBox"
-                        HorizontalAlignment="Stretch"
-                        PlaceholderText="{loc:Loc Key=Overview_SelectProduct}"
-                        DisplayMemberBinding="{Binding Name}" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <ComboBox
+                            x:Name="ProductComboBox"
+                            Grid.Column="0"
+                            HorizontalAlignment="Stretch"
+                            PlaceholderText="{loc:Loc Key=Overview_SelectProduct}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="core:InstalledProduct">
+                                    <TextBlock Text="{Binding Name}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+
+                        <Button
+                            x:Name="OpenProductDirButton"
+                            Grid.Column="1"
+                            VerticalAlignment="Stretch"
+                            Padding="10,0"
+                            Click="OpenProductDirButton_Click">
+                            <ui:FontIcon
+                                Glyph="&#xE838;"
+                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontSize="15" />
+                        </Button>
+                    </Grid>
 
                     <CheckBox
                         x:Name="VrModeCheckBox"

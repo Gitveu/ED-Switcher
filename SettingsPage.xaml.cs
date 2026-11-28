@@ -65,14 +65,21 @@ namespace EDAccountSwitcher
         private void LoadSettings()
         {
             if (InstallPathBox != null)
-                InstallPathBox.Text = SettingsStore.GetString(
-                    "EdInstallPath",
-                    @"C:\Program Files (x86)\Steam\steamapps\common\Elite Dangerous") ?? "";
+            {
+                string savedPath = SettingsStore.GetString("EdInstallPath", null);
+                if (!GameLocator.IsValidInstallDir(savedPath))
+                {
+                    string detected = GameLocator.FindInstallDir();
+                    if (!string.IsNullOrEmpty(detected))
+                    {
+                        savedPath = detected;
+                        SetSetting("EdInstallPath", savedPath);
+                    }
+                }
 
-            if (LauncherPathBox != null)
-                LauncherPathBox.Text = SettingsStore.GetString(
-                    "LauncherPathBox",
-                    @"C:\Program Files (x86)\Steam\steamapps\common\Elite Dangerous\MinEdLauncher.exe") ?? "";
+                InstallPathBox.Text = savedPath
+                    ?? @"C:\Program Files (x86)\Steam\steamapps\common\Elite Dangerous";
+            }
 
             if (HideEmailToggle != null)
                 HideEmailToggle.IsChecked = SettingsStore.GetBool("HideEmails", false);
@@ -134,7 +141,9 @@ namespace EDAccountSwitcher
 
             string installPath = SettingsStore.GetString("EdInstallPath", "");
             _gameLanguages = GameLanguage.GetAvailableLanguages(installPath).ToList();
-            string currentLanguage = MinEdLauncherSettings.GetLanguage();
+            string currentLanguage = SettingsStore.GetString("GameLanguage", null);
+            if (string.IsNullOrWhiteSpace(currentLanguage))
+                currentLanguage = MinEdLauncherSettings.GetLanguage();
 
             GameLanguageComboBox.ItemsSource = _gameLanguages.Select(l =>
             {
@@ -188,6 +197,7 @@ namespace EDAccountSwitcher
                 GameLanguageComboBox.SelectedIndex < _gameLanguages.Count)
             {
                 string newLanguage = _gameLanguages[GameLanguageComboBox.SelectedIndex].Code;
+                SetSetting("GameLanguage", newLanguage ?? string.Empty);
                 MinEdLauncherSettings.SetLanguage(newLanguage);
             }
         }
@@ -291,48 +301,47 @@ namespace EDAccountSwitcher
         private void InstallPathBox_TextChanged(object sender, TextChangedEventArgs e)
         {
             if (_isInitializing) return;
-            HideSaveSuccess();
-            ValidateInstallPath(InstallPathBox.Text ?? "");
+            string path = InstallPathBox.Text ?? "";
+            if (ValidateInstallPath(path))
+            {
+                SaveInstallPath(path);
+            }
+            else
+            {
+                HideSaveSuccess();
+            }
         }
 
-        private void LauncherPathBox_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            if (_isInitializing) return;
-            HideSaveSuccess();
-        }
-
-        private void ValidateInstallPath(string path)
+        private bool ValidateInstallPath(string path)
         {
             bool isValid = GameLocator.IsValidInstallDir(path);
 
-            if (PathErrorBar != null && SavePathsButton != null)
+            if (PathErrorBar != null)
             {
                 if (isValid)
                 {
                     PathErrorBar.IsOpen = false;
                     PathErrorBar.IsVisible = false;
-                    SavePathsButton.IsEnabled = true;
                 }
                 else
                 {
+                    PathErrorBar.Title = L.Get("Settings_InvalidPathTitle");
+                    PathErrorBar.Message = L.Get("Settings_InvalidPathMessage");
                     PathErrorBar.IsVisible = true;
                     PathErrorBar.IsOpen = true;
-                    SavePathsButton.IsEnabled = false;
                 }
             }
+
+            return isValid;
         }
 
-        private void SaveButton_Click(object sender, RoutedEventArgs e)
+        private void SaveInstallPath(string path)
         {
-            SoundHelper.PlayClick();
+            string current = SettingsStore.GetString("EdInstallPath", null);
+            if (string.Equals(current, path, StringComparison.OrdinalIgnoreCase))
+                return;
 
-            if (!GameLocator.IsValidInstallDir(InstallPathBox.Text)) return;
-
-            bool saved = SettingsStore.SetMany(new Dictionary<string, object>
-            {
-                ["EdInstallPath"] = InstallPathBox.Text,
-                ["LauncherPathBox"] = LauncherPathBox.Text
-            });
+            bool saved = SettingsStore.Set("EdInstallPath", path);
 
             if (saved)
             {
@@ -348,6 +357,28 @@ namespace EDAccountSwitcher
             {
                 HideSaveSuccess();
                 ShowSaveError();
+            }
+        }
+
+        private void AutoDetectInstallPath_Click(object sender, RoutedEventArgs e)
+        {
+            SoundHelper.PlayClick();
+
+            string detected = GameLocator.FindInstallDir();
+            if (!string.IsNullOrEmpty(detected))
+            {
+                bool sameText = string.Equals(InstallPathBox.Text, detected, StringComparison.OrdinalIgnoreCase);
+                InstallPathBox.Text = detected;
+                if (sameText && ValidateInstallPath(detected))
+                    SaveInstallPath(detected);
+            }
+            else if (PathErrorBar != null)
+            {
+                HideSaveSuccess();
+                PathErrorBar.Title = L.Get("Settings_InvalidPathTitle");
+                PathErrorBar.Message = L.Get("Settings_AutoDetectNotFound");
+                PathErrorBar.IsVisible = true;
+                PathErrorBar.IsOpen = true;
             }
         }
 
@@ -367,47 +398,6 @@ namespace EDAccountSwitcher
                 string localPath = folders[0].TryGetLocalPath();
                 if (!string.IsNullOrEmpty(localPath))
                     InstallPathBox.Text = localPath;
-            }
-        }
-
-        private async void BrowseLauncherPath_Click(object sender, RoutedEventArgs e)
-        {
-            SoundHelper.PlayClick();
-            var storageProvider = TopLevel.GetTopLevel(this)?.StorageProvider;
-            if (storageProvider == null) return;
-
-            var files = await storageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-            {
-                Title = L.Get("Settings_SelectLauncher"),
-                AllowMultiple = false,
-                FileTypeFilter = new[]
-                {
-                    new FilePickerFileType("Executable")
-                    {
-                        Patterns = new[] { "*.exe" }
-                    }
-                }
-            });
-
-            if (files != null && files.Count > 0)
-            {
-                var file = files[0];
-                if (file.Name.Equals("MinEdLauncher.exe", StringComparison.OrdinalIgnoreCase))
-                {
-                    string localPath = file.TryGetLocalPath();
-                    if (!string.IsNullOrEmpty(localPath))
-                        LauncherPathBox.Text = localPath;
-                }
-                else
-                {
-                    var dialog = new ContentDialog
-                    {
-                        Title = L.Get("Settings_InvalidExeTitle"),
-                        Content = L.Get("Settings_InvalidExeMessage"),
-                        CloseButtonText = L.Get("Common_Ok")
-                    };
-                    await dialog.ShowAsync(App.MainWindowInstance);
-                }
             }
         }
 

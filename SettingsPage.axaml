@@ -173,7 +173,7 @@
                 </Border>
             </StackPanel>
 
-            <!-- Game Directories -->
+            <!-- Game Location -->
             <StackPanel Spacing="12">
                 <TextBlock Text="{loc:Loc Key=Settings_DirectoriesSection}" Theme="{StaticResource SubtitleTextBlockStyle}" />
 
@@ -192,25 +192,16 @@
                     BorderThickness="1"
                     CornerRadius="8"
                     Padding="16">
-                    <StackPanel Spacing="8">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
-                                <TextBlock Text="{loc:Loc Key=Settings_InstallPath}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
-                                <TextBox x:Name="InstallPathBox" Margin="0,8,0,0" TextChanged="InstallPathBox_TextChanged" Width="400" HorizontalAlignment="Left" />
-                            </StackPanel>
-                            <Button Content="{loc:Loc Key=Settings_Browse}" Grid.Column="1" VerticalAlignment="Bottom" Click="BrowseInstallPath_Click" />
-                        </Grid>
-
-                        <Border Height="1" Background="{DynamicResource CardStrokeColorDefaultBrush}" Margin="-16,8,-16,8" />
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
-                                <TextBlock Text="{loc:Loc Key=Settings_LauncherPath}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
-                                <TextBox x:Name="LauncherPathBox" Margin="0,8,0,0" TextChanged="LauncherPathBox_TextChanged" Width="400" HorizontalAlignment="Left" />
-                            </StackPanel>
-                            <Button Content="{loc:Loc Key=Settings_Browse}" Grid.Column="1" VerticalAlignment="Bottom" Click="BrowseLauncherPath_Click" />
-                        </Grid>
-                    </StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                            <TextBlock Text="{loc:Loc Key=Settings_InstallPath}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBox x:Name="InstallPathBox" Margin="0,8,0,0" TextChanged="InstallPathBox_TextChanged" Width="400" HorizontalAlignment="Left" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
+                            <Button Content="{loc:Loc Key=Settings_AutoDetect}" Click="AutoDetectInstallPath_Click" />
+                            <Button Content="{loc:Loc Key=Settings_Browse}" Click="BrowseInstallPath_Click" />
+                        </StackPanel>
+                    </Grid>
                 </Border>
 
                 <ui:InfoBar
@@ -220,13 +211,6 @@
                     Severity="Success"
                     Message="{loc:Loc Key=Settings_DirectoriesSaved}"
                     Closed="InfoBar_Closed" />
-
-                <Button
-                    x:Name="SavePathsButton"
-                    Content="{loc:Loc Key=Settings_SaveDirectories}"
-                    Classes="accent"
-                    HorizontalAlignment="Right"
-                    Click="SaveButton_Click" />
             </StackPanel>
 
             <!-- About -->

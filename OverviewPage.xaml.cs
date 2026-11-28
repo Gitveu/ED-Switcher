@@ -12,6 +12,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using FluentAvalonia.UI.Controls;
@@ -51,6 +52,8 @@ namespace EDAccountSwitcher
             ProductComboBox.SelectionChanged += ProductComboBox_SelectionChanged;
 
             AppendLog(L.Get("Log_SystemInitialized"));
+
+            _ = RefreshServerStatusAsync();
         }
 
         private void ApplyToolTips()
@@ -58,6 +61,80 @@ namespace EDAccountSwitcher
             ToolTip.SetTip(CopyConsoleButton, L.Get("Overview_CopyToClipboard"));
             ToolTip.SetTip(SaveConsoleButton, L.Get("Overview_SaveToFile"));
             ToolTip.SetTip(ClearConsoleButton, L.Get("Overview_ClearConsole"));
+            ToolTip.SetTip(ServerStatusButton, L.Get("ServerStatus_Tooltip"));
+            ToolTip.SetTip(OpenProductDirButton, L.Get("Overview_OpenProductDir"));
+        }
+
+        private void OpenProductDirButton_Click(object sender, RoutedEventArgs e)
+        {
+            SoundHelper.PlayClick();
+
+            string edPath = GetSetting("EdInstallPath")?.ToString();
+            if (string.IsNullOrWhiteSpace(edPath) || !Directory.Exists(edPath))
+            {
+                AppendLog(L.Get("Log_InstallPathNotSet"), true);
+                return;
+            }
+
+            string targetDir = edPath;
+            if (ProductComboBox.SelectedItem is InstalledProduct product &&
+                !string.IsNullOrWhiteSpace(product.DirectoryName))
+            {
+                string productDir = Path.Combine(edPath, "Products", product.DirectoryName);
+                if (Directory.Exists(productDir))
+                    targetDir = productDir;
+            }
+
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = targetDir,
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex)
+            {
+                AppendLog(L.Format("Log_OpenDirFailed", ex.Message), true);
+            }
+        }
+
+        private async void ServerStatusButton_Click(object sender, RoutedEventArgs e)
+        {
+            SoundHelper.PlayClick();
+            await RefreshServerStatusAsync();
+        }
+
+        private async Task RefreshServerStatusAsync()
+        {
+            if (ServerStatusButton == null) return;
+
+            ServerStatusButton.IsEnabled = false;
+            ServerStatusDot.Fill = new SolidColorBrush(Color.Parse("#9CA3AF"));
+            ServerStatusText.Text = L.Get("ServerStatus_Checking");
+
+            var status = await ServerStatusService.FetchAsync();
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                (string hex, string label) = status.Health switch
+                {
+                    ServerHealth.Online => ("#10B981", L.Get("ServerStatus_Online")),
+                    ServerHealth.Issues => ("#F59E0B", L.Get("ServerStatus_Issues")),
+                    ServerHealth.Offline => ("#EF4444", L.Get("ServerStatus_Offline")),
+                    _ => ("#9CA3AF", L.Get("ServerStatus_Unknown"))
+                };
+
+                ServerStatusDot.Fill = new SolidColorBrush(Color.Parse(hex));
+                ServerStatusText.Text = label;
+
+                string tip = L.Get("ServerStatus_Tooltip");
+                if (!string.IsNullOrWhiteSpace(status.Message))
+                    tip += "\n" + status.Message;
+                ToolTip.SetTip(ServerStatusButton, tip);
+
+                ServerStatusButton.IsEnabled = true;
+            });
         }
 
         private object GetSetting(string key, object defaultValue = null)
@@ -123,6 +200,17 @@ namespace EDAccountSwitcher
                 string edPath = GetSetting("EdInstallPath")?.ToString();
 
                 bool hideEmails = SettingsStore.GetBool("HideEmails", true);
+
+                if (!GameLocator.IsValidInstallDir(edPath))
+                {
+                    string detected = GameLocator.FindInstallDir();
+                    if (!string.IsNullOrEmpty(detected))
+                    {
+                        edPath = detected;
+                        SetSetting("EdInstallPath", edPath);
+                        AppendLog(L.Format("Log_AutoDetectedPath", edPath));
+                    }
+                }
 
                 if (string.IsNullOrWhiteSpace(edPath) || !Directory.Exists(edPath))
                 {
@@ -356,7 +444,7 @@ namespace EDAccountSwitcher
             }
         }
 
-        private void LaunchButton_Click(object sender, RoutedEventArgs e)
+        private async void LaunchButton_Click(object sender, RoutedEventArgs e)
         {
             SoundHelper.PlayClick();
 
@@ -374,86 +462,52 @@ namespace EDAccountSwitcher
                 return;
             }
 
-            string launcherPath = GetSetting("LauncherPathBox")?.ToString() ?? "";
-            if (string.IsNullOrWhiteSpace(launcherPath) || !File.Exists(launcherPath))
+            string edPath = GetSetting("EdInstallPath")?.ToString() ?? "";
+            if (!GameLocator.IsValidInstallDir(edPath))
             {
-                AppendLog(L.Get("Log_LauncherPathInvalid"), true);
+                AppendLog(L.Get("Log_InstallPathNotSet"), true);
                 return;
             }
 
             bool autoExit = SettingsStore.GetBool("AutoExit", false);
             double autoExitDelay = GetAutoExitDelaySeconds();
+            bool vrMode = VrModeCheckBox.IsChecked == true;
 
-            string args =
-                $"/frontier \"{selectedAccount.ProfileName}\" " +
-                $"/autorun /{selectedProduct.Filter} /autoquit";
+            string gameLang = SettingsStore.GetString("GameLanguage", null);
+            if (string.IsNullOrWhiteSpace(gameLang))
+                gameLang = MinEdLauncherSettings.GetLanguage();
 
-            if (VrModeCheckBox.IsChecked == true)
-                args += " /vr";
-
-            AppendLog($"> \"{launcherPath}\" {args}");
-
+            LaunchButton.IsEnabled = false;
             try
             {
-                var process = new Process();
-                process.StartInfo.FileName = launcherPath;
-                process.StartInfo.Arguments = args;
-                process.StartInfo.WorkingDirectory = Path.GetDirectoryName(launcherPath);
-                process.StartInfo.UseShellExecute = false;
-                process.StartInfo.CreateNoWindow = true;
-                process.StartInfo.RedirectStandardOutput = true;
-                process.StartInfo.RedirectStandardError = true;
+                var request = new GameLaunchRequest(
+                    EdInstallDir: edPath,
+                    ProfileName: selectedAccount.ProfileName,
+                    Product: selectedProduct,
+                    VrMode: vrMode,
+                    GameLanguage: string.IsNullOrWhiteSpace(gameLang) ? null : gameLang);
 
-                process.StartInfo.EnvironmentVariables.Remove("DOTNET_STARTUP_HOOKS");
-                process.StartInfo.EnvironmentVariables.Remove("CORECLR_ENABLE_PROFILING");
-                process.StartInfo.EnvironmentVariables.Remove("CORECLR_PROFILER");
-                process.StartInfo.EnvironmentVariables.Remove("CORECLR_PROFILER_PATH");
+                var result = await GameLauncher.LaunchAsync(request, (msg, isErr) => AppendLog(msg, isErr));
 
-                process.EnableRaisingEvents = true;
-
-                process.OutputDataReceived += (s, ev) =>
+                if (!result.Success)
                 {
-                    if (!string.IsNullOrEmpty(ev.Data))
-                        AppendLog(ev.Data);
-                };
+                    AppendLog(L.Format("Log_LaunchFailed", result.ErrorMessage ?? "Unknown error"), true);
+                    return;
+                }
 
-                process.ErrorDataReceived += (s, ev) =>
+                if (autoExit)
                 {
-                    if (!string.IsNullOrEmpty(ev.Data))
-                        AppendLog(ev.Data, true);
-                };
-
-                process.Exited += (s, ev) =>
-                {
-                    int exitCode = process.ExitCode;
-                    string status = exitCode == 0 ? L.Get("Log_Success") : L.Get("Log_Failure");
-
-                    AppendLog(L.Format("Log_LauncherExited", exitCode, status));
-
-                    if (!autoExit)
-                        return;
-
-                    if (exitCode != 0)
-                    {
-                        AppendLog(L.Get("Log_AutoExitSkipped"), true);
-                        return;
-                    }
-
                     AppendLog(L.Format("Log_AutoExitClosing", autoExitDelay));
                     _ = ExitAfterDelayAsync(autoExitDelay);
-                };
-
-                AppendLog(L.Format("Log_SpawningProcess", launcherPath));
-
-                process.Start();
-                process.BeginOutputReadLine();
-                process.BeginErrorReadLine();
-
-                AppendLog(L.Format("Log_ProcessSpawned", process.Id));
+                }
             }
             catch (Exception ex)
             {
                 AppendLog(L.Format("Log_LaunchFailed", ex.Message), true);
+            }
+            finally
+            {
+                LaunchButton.IsEnabled = true;
             }
         }
 

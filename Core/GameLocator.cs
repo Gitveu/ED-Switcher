@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.Win32;
 
 namespace EDAccountSwitcher.Core
 {
@@ -41,35 +43,197 @@ namespace EDAccountSwitcher.Core
         public static string? FindInstallDir(
             string? configuredGameLocation = null)
         {
-            var programFilesX86 =
-                Environment.GetFolderPath(
-                    Environment.SpecialFolder.ProgramFilesX86);
+            if (IsValidInstallDir(configuredGameLocation))
+                return configuredGameLocation;
 
-            var localAppData =
-                Environment.GetFolderPath(
-                    Environment.SpecialFolder.LocalApplicationData);
-
-            var candidates = new List<string?>
+            foreach (var candidate in EnumerateInstallCandidates())
             {
-                AppContext.BaseDirectory,
+                if (IsValidInstallDir(candidate))
+                    return candidate;
+            }
 
-                Path.Combine(
-                    programFilesX86,
-                    @"Steam\steamapps\common\Elite Dangerous"),
+            return null;
+        }
 
-                Path.Combine(
-                    programFilesX86,
-                    "Frontier"),
+        public static IEnumerable<string> EnumerateInstallCandidates()
+        {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-                Path.Combine(
-                    localAppData,
-                    "Frontier_Developments"),
+            IEnumerable<string> YieldUnique(IEnumerable<string?> paths)
+            {
+                foreach (var p in paths)
+                {
+                    if (string.IsNullOrWhiteSpace(p)) continue;
+                    string normalized = p.Trim().TrimEnd('\\', '/');
+                    if (normalized.Length > 0 && seen.Add(normalized))
+                        yield return normalized;
+                }
+            }
 
-                configuredGameLocation
+            var raw = new List<string?>();
+
+            // 1. Steam libraries (registry + libraryfolders.vdf across all drives)
+            foreach (var steamLib in GetSteamLibraryFolders())
+                raw.Add(Path.Combine(steamLib, "steamapps", "common", "Elite Dangerous"));
+
+            // 2. Epic Games manifests
+            foreach (var epicDir in GetEpicInstallLocations())
+                raw.Add(epicDir);
+
+            // 3. Windows Uninstall registry keys (Frontier Standalone / Steam / Epic)
+            foreach (var uninstallDir in GetUninstallRegistryLocations())
+                raw.Add(uninstallDir);
+
+            // 4. Standard fallback folders
+            var programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+            var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+            raw.Add(Path.Combine(programFilesX86, @"Steam\steamapps\common\Elite Dangerous"));
+            raw.Add(Path.Combine(programFiles, @"Epic Games\EliteDangerous"));
+            raw.Add(Path.Combine(programFilesX86, @"Frontier\EDLaunch"));
+            raw.Add(Path.Combine(programFilesX86, "Frontier"));
+            raw.Add(Path.Combine(localAppData, @"Frontier_Developments\EDLaunch"));
+            raw.Add(Path.Combine(localAppData, "Frontier_Developments"));
+            raw.Add(AppContext.BaseDirectory);
+
+            return YieldUnique(raw);
+        }
+
+        public static IReadOnlyList<string> ParseSteamLibraryFoldersVdf(string vdfContent)
+        {
+            var folders = new List<string>();
+            if (string.IsNullOrWhiteSpace(vdfContent))
+                return folders;
+
+            foreach (Match match in Regex.Matches(vdfContent, "\"path\"\\s+\"([^\"]+)\"", RegexOptions.IgnoreCase))
+            {
+                string path = match.Groups[1].Value.Replace("\\\\", "\\").Trim();
+                if (!string.IsNullOrEmpty(path))
+                    folders.Add(path);
+            }
+
+            return folders;
+        }
+
+        private static IEnumerable<string> GetSteamLibraryFolders()
+        {
+            var steamRoots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            if (OperatingSystem.IsWindows())
+            {
+                TryAddRegString(Registry.CurrentUser, @"SOFTWARE\Valve\Steam", "SteamPath", steamRoots);
+                TryAddRegString(Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath", steamRoots);
+                TryAddRegString(Registry.LocalMachine, @"SOFTWARE\Valve\Steam", "InstallPath", steamRoots);
+            }
+
+            var libraries = new List<string>();
+            foreach (var root in steamRoots)
+            {
+                string normalizedRoot = root.Replace('/', '\\');
+                libraries.Add(normalizedRoot);
+
+                string vdfPath = Path.Combine(normalizedRoot, "steamapps", "libraryfolders.vdf");
+                try
+                {
+                    if (File.Exists(vdfPath))
+                        libraries.AddRange(ParseSteamLibraryFoldersVdf(File.ReadAllText(vdfPath)));
+                }
+                catch { }
+            }
+
+            return libraries;
+        }
+
+        private static IEnumerable<string> GetEpicInstallLocations()
+        {
+            var results = new List<string>();
+            try
+            {
+                string manifestsDir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                    "Epic", "EpicGamesLauncher", "Data", "Manifests");
+
+                if (!Directory.Exists(manifestsDir))
+                    return results;
+
+                foreach (var file in Directory.EnumerateFiles(manifestsDir, "*.item"))
+                {
+                    try
+                    {
+                        using var doc = JsonDocument.Parse(File.ReadAllText(file));
+                        var root = doc.RootElement;
+
+                        string? displayName = root.TryGetProperty("DisplayName", out var dn) ? dn.GetString() : null;
+                        string? installLoc = root.TryGetProperty("InstallLocation", out var il) ? il.GetString() : null;
+
+                        if (!string.IsNullOrWhiteSpace(installLoc) &&
+                            ((displayName?.Contains("Elite Dangerous", StringComparison.OrdinalIgnoreCase) == true) ||
+                             IsValidInstallDir(installLoc)))
+                        {
+                            results.Add(installLoc);
+                        }
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+
+            return results;
+        }
+
+        private static IEnumerable<string> GetUninstallRegistryLocations()
+        {
+            var results = new List<string>();
+            if (!OperatingSystem.IsWindows())
+                return results;
+
+            var roots = new (RegistryKey Hive, string SubKey)[]
+            {
+                (Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+                (Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+                (Registry.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall")
             };
 
-            return candidates.FirstOrDefault(
-                IsValidInstallDir);
+            foreach (var (hive, subKeyPath) in roots)
+            {
+                try
+                {
+                    using var uninstallKey = hive.OpenSubKey(subKeyPath);
+                    if (uninstallKey == null) continue;
+
+                    foreach (var name in uninstallKey.GetSubKeyNames())
+                    {
+                        try
+                        {
+                            using var appKey = uninstallKey.OpenSubKey(name);
+                            var displayName = appKey?.GetValue("DisplayName")?.ToString();
+                            if (displayName == null || !displayName.Contains("Elite Dangerous", StringComparison.OrdinalIgnoreCase))
+                                continue;
+
+                            var loc = appKey?.GetValue("InstallLocation")?.ToString();
+                            if (!string.IsNullOrWhiteSpace(loc))
+                                results.Add(loc);
+                        }
+                        catch { }
+                    }
+                }
+                catch { }
+            }
+
+            return results;
+        }
+
+        private static void TryAddRegString(RegistryKey hive, string subKey, string valueName, HashSet<string> target)
+        {
+            try
+            {
+                using var key = hive.OpenSubKey(subKey);
+                var val = key?.GetValue(valueName)?.ToString();
+                if (!string.IsNullOrWhiteSpace(val))
+                    target.Add(val.Trim());
+            }
+            catch { }
         }
 
         public static string? FindMinEdLauncher(

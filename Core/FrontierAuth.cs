@@ -22,7 +22,7 @@ namespace EDAccountSwitcher.Core
 
     public abstract record SignInResult
     {
-        public sealed record Success(string AuthToken, string? MachineToken) : SignInResult;
+        public sealed record Success(string AuthToken, string? MachineToken, string? RegisteredName = null) : SignInResult;
         public sealed record RequiresTwoFactor(string EncCode) : SignInResult;
         public sealed record Error(string Message) : SignInResult;
     }
@@ -32,6 +32,16 @@ namespace EDAccountSwitcher.Core
         public sealed record Success(string MachineToken) : TwoFactorResult;
         public sealed record Error(string Message) : TwoFactorResult;
     }
+
+    public sealed record AuthorizedProductInfo(
+        string Name,
+        string Sku,
+        string DirectoryName,
+        string Filter,
+        string GameArgs,
+        string ServerArgs,
+        int SortKey,
+        bool TestApi);
 
     public sealed class FrontierAuth : IDisposable
     {
@@ -55,7 +65,7 @@ namespace EDAccountSwitcher.Core
             if (_http.BaseAddress is null)
                 _http.BaseAddress = new Uri(apiBase);
             if (!_http.DefaultRequestHeaders.UserAgent.Any())
-                _http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "EDAccountSwitcher/1.0/Win64");
+                _http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "EDAccountSwitcher/1.7/Win64");
         }
 
         public async Task SyncServerTimeAsync(CancellationToken ct = default)
@@ -92,7 +102,14 @@ namespace EDAccountSwitcher.Core
                 await SyncServerTimeAsync(ct).ConfigureAwait(false);
         }
 
-        public async Task<SignInResult> SignInAsync(string email, string plaintextPassword, CancellationToken ct = default)
+        public Task<SignInResult> SignInAsync(string email, string plaintextPassword, CancellationToken ct = default) =>
+            SignInAsync(email, plaintextPassword, machineToken: null, ct);
+
+        public async Task<SignInResult> SignInAsync(
+            string email,
+            string plaintextPassword,
+            string? machineToken,
+            CancellationToken ct = default)
         {
             await EnsureTimeSyncedAsync(ct).ConfigureAwait(false);
 
@@ -104,6 +121,9 @@ namespace EDAccountSwitcher.Core
                 ["lang"] = _lang,
                 ["fTime"] = FTime()
             };
+
+            if (!string.IsNullOrEmpty(machineToken))
+                query["machineToken"] = machineToken;
 
             using var response = await PostAsync("/3.0/user/frontier/auth", query, ct).ConfigureAwait(false);
             await using var stream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
@@ -122,8 +142,13 @@ namespace EDAccountSwitcher.Core
 
                     if (root.TryGetProperty("authToken", out var authToken))
                     {
-                        var machineToken = root.TryGetProperty("machineToken", out var mt) ? mt.ToString() : null;
-                        return new SignInResult.Success(authToken.ToString(), machineToken);
+                        var returnedMachineToken = root.TryGetProperty("machineToken", out var mt)
+                            ? mt.ToString()
+                            : machineToken;
+                        var registeredName = root.TryGetProperty("registeredName", out var rn)
+                            ? rn.ToString()
+                            : null;
+                        return new SignInResult.Success(authToken.ToString(), returnedMachineToken, registeredName);
                     }
                     return new SignInResult.Error($"Unexpected response: {root}");
                 }
@@ -159,6 +184,108 @@ namespace EDAccountSwitcher.Core
                 }
                 return new TwoFactorResult.Error(FormatError(response, root, "error_num"));
             }
+        }
+
+        public async Task<IReadOnlyList<AuthorizedProductInfo>> GetAuthorizedProductsAsync(
+            string authToken,
+            string machineToken,
+            CancellationToken ct = default)
+        {
+            await EnsureTimeSyncedAsync(ct).ConfigureAwait(false);
+
+            var query = new Dictionary<string, string>
+            {
+                ["authToken"] = authToken,
+                ["machineToken"] = machineToken,
+                ["lang"] = _lang,
+                ["fTime"] = FTime()
+            };
+
+            using var response = await GetAsync("/3.0/user/purchases", query, ct).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+                throw new InvalidOperationException($"Failed to fetch authorized products: {(int)response.StatusCode} {response.ReasonPhrase}");
+
+            await using var stream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+            using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct).ConfigureAwait(false);
+
+            if (!doc.RootElement.TryGetProperty("purchases", out var purchases) || purchases.ValueKind != JsonValueKind.Array)
+                return Array.Empty<AuthorizedProductInfo>();
+
+            var result = new List<AuthorizedProductInfo>();
+            foreach (var item in purchases.EnumerateArray())
+            {
+                string? directory = TryGetString(item, "directory");
+                string? name = TryGetString(item, "product_name");
+                string? sku = TryGetString(item, "product_sku");
+                if (string.IsNullOrWhiteSpace(directory) || string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(sku))
+                    continue;
+
+                int sortKey = TryGetInt(item, "sortkey");
+                bool testApi = TryGetBool(item, "testapi");
+
+                result.Add(new AuthorizedProductInfo(
+                    Name: name,
+                    Sku: sku,
+                    DirectoryName: directory,
+                    Filter: TryGetString(item, "filter") ?? string.Empty,
+                    GameArgs: TryGetString(item, "gameargs") ?? string.Empty,
+                    ServerArgs: TryGetString(item, "serverargs") ?? string.Empty,
+                    SortKey: sortKey,
+                    TestApi: testApi));
+            }
+
+            return result.OrderBy(p => p.SortKey).ToList();
+        }
+
+        private static int TryGetInt(JsonElement element, string prop)
+        {
+            if (!element.TryGetProperty(prop, out var node))
+                return 0;
+
+            if (node.ValueKind == JsonValueKind.Number && node.TryGetInt32(out var num))
+                return num;
+
+            if (node.ValueKind == JsonValueKind.String && int.TryParse(node.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed))
+                return parsed;
+
+            return 0;
+        }
+
+        private static bool TryGetBool(JsonElement element, string prop)
+        {
+            if (!element.TryGetProperty(prop, out var node))
+                return false;
+
+            if (node.ValueKind == JsonValueKind.True) return true;
+            if (node.ValueKind == JsonValueKind.False) return false;
+            if (node.ValueKind == JsonValueKind.Number && node.TryGetInt32(out var num)) return num != 0;
+            if (node.ValueKind == JsonValueKind.String)
+            {
+                string? val = node.GetString()?.Trim();
+                return string.Equals(val, "true", StringComparison.OrdinalIgnoreCase) || val == "1";
+            }
+
+            return false;
+        }
+
+        private static string? TryGetString(JsonElement element, string prop)
+        {
+            if (!element.TryGetProperty(prop, out var node))
+                return null;
+
+            return node.ValueKind switch
+            {
+                JsonValueKind.String => node.GetString(),
+                JsonValueKind.Null or JsonValueKind.Undefined => null,
+                _ => node.ToString()
+            };
+        }
+
+        private async Task<HttpResponseMessage> GetAsync(string path, IReadOnlyDictionary<string, string> queryParams, CancellationToken ct)
+        {
+            var query = string.Join("&", queryParams.Select(kv => $"{kv.Key}={Uri.EscapeDataString(kv.Value)}"));
+            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(_http.BaseAddress!, path + "?" + query));
+            return await _http.SendAsync(request, ct).ConfigureAwait(false);
         }
 
         private async Task<HttpResponseMessage> PostAsync(string path, IReadOnlyDictionary<string, string> queryParams, CancellationToken ct)

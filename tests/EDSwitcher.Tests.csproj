@@ -12,12 +12,19 @@
 		<PackageReference Include="xunit" Version="2.9.2" />
 		<PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
 		<!-- Needed only by SoundHelperTests (System.Media.SoundPlayer). -->
+		<PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.11" />
 		<PackageReference Include="System.Windows.Extensions" Version="10.0.11" />
 	</ItemGroup>
 
-	<!-- Source under test, compiled into this assembly. No dependency on the WinUI app project. -->
+	<!-- Source under test, compiled into this assembly. No dependency on the Avalonia app project. -->
 	<ItemGroup>
+		<Compile Include="..\Core\CredStore.cs" Link="Linked\CredStore.cs" />
+		<Compile Include="..\Core\FrontierAuth.cs" Link="Linked\FrontierAuth.cs" />
+		<Compile Include="..\Core\GameLauncher.cs" Link="Linked\GameLauncher.cs" />
+		<Compile Include="..\Core\GameLocator.cs" Link="Linked\GameLocator.cs" />
+		<Compile Include="..\Core\MachineId.cs" Link="Linked\MachineId.cs" />
 		<Compile Include="..\Core\MinEdLauncherSettings.cs" Link="Linked\MinEdLauncherSettings.cs" />
+		<Compile Include="..\Core\ServerStatusService.cs" Link="Linked\ServerStatusService.cs" />
 		<Compile Include="..\Core\SettingsStore.cs" Link="Linked\SettingsStore.cs" />
 		<Compile Include="..\Core\SoundHelper.cs" Link="Linked\SoundHelper.cs" />
 		<Compile Include="..\Localization\LocalizationManager.cs" Link="Linked\LocalizationManager.cs" />

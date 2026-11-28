@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="using:FluentAvalonia.UI.Controls"
     xmlns:wnd="using:FluentAvalonia.UI.Windowing"
+    xmlns:local="using:EDAccountSwitcher"
     Title="ED Switcher"
     Icon="avares://ED Switcher/Assets/appicon.ico"
     Width="1200"
@@ -37,7 +38,15 @@
                 <ui:NavigationViewItem Content="Add Account" Tag="AddAccountPage" IconSource="Add" />
             </ui:NavigationView.MenuItems>
 
-            <ContentControl x:Name="ContentHost" Padding="24" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+            <TransitioningContentControl
+                x:Name="ContentHost"
+                Padding="24"
+                HorizontalContentAlignment="Stretch"
+                VerticalContentAlignment="Stretch">
+                <TransitioningContentControl.PageTransition>
+                    <local:FluentEntranceTransition Duration="0:0:0.22" OffsetY="14" />
+                </TransitioningContentControl.PageTransition>
+            </TransitioningContentControl>
         </ui:NavigationView>
     </Grid>
 </wnd:AppWindow>
