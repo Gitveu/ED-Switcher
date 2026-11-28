@@ -241,7 +241,8 @@
                         x:Name="LogScrollViewer"
                         Grid.Row="1"
                         Padding="16,0,16,16"
-                        VerticalScrollBarVisibility="Auto">
+                        VerticalScrollBarVisibility="Auto"
+                        local:SmoothScroll.IsEnabled="True">
 
                         <SelectableTextBlock
                             x:Name="LogTextBlock"

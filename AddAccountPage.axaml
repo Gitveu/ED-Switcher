@@ -4,9 +4,10 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="using:FluentAvalonia.UI.Controls"
     xmlns:loc="using:EDAccountSwitcher.Localization"
+    xmlns:local="using:EDAccountSwitcher"
     Background="Transparent">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" local:SmoothScroll.IsEnabled="True">
         <StackPanel Margin="24" Spacing="16" Width="460" MaxWidth="500" HorizontalAlignment="Left">
             <TextBlock Text="{loc:Loc Key=AddAccount_Title}" Theme="{StaticResource TitleTextBlockStyle}" Margin="0,0,0,12" />
 

@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="using:FluentAvalonia.UI.Controls"
     xmlns:loc="using:EDAccountSwitcher.Localization"
+    xmlns:local="using:EDAccountSwitcher"
     Title="{loc:Loc Key=Update_Title}">
 
     <StackPanel Width="420" Spacing="12">
@@ -23,7 +24,7 @@
             Background="{DynamicResource LayerFillColorDefaultBrush}"
             BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
             BorderThickness="1">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" local:SmoothScroll.IsEnabled="True">
                 <StackPanel x:Name="NotesHost" Spacing="6" />
             </ScrollViewer>
         </Border>

@@ -13,7 +13,7 @@
     TransparencyLevelHint="AcrylicBlur, Mica, Blur, None"
     Background="Transparent">
 
-    <Grid RowDefinitions="32,*">
+    <Grid RowDefinitions="32,*" Background="{DynamicResource WindowAcrylicTintBrush}">
         <Grid x:Name="AppTitleBar" Grid.Row="0" Background="Transparent" Margin="12,0,0,0">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="12">
                 <Image Source="avares://ED Switcher/Assets/Square44x44Logo.scale-200.png" Width="16" Height="16" />
