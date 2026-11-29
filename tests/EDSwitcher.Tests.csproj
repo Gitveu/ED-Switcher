@@ -20,8 +20,11 @@
 	<ItemGroup>
 		<Compile Include="..\Core\CredStore.cs" Link="Linked\CredStore.cs" />
 		<Compile Include="..\Core\FrontierAuth.cs" Link="Linked\FrontierAuth.cs" />
+		<Compile Include="..\Core\GameLanguage.cs" Link="Linked\GameLanguage.cs" />
 		<Compile Include="..\Core\GameLauncher.cs" Link="Linked\GameLauncher.cs" />
 		<Compile Include="..\Core\GameLocator.cs" Link="Linked\GameLocator.cs" />
+		<Compile Include="..\Core\LocFixConfig.cs" Link="Linked\LocFixConfig.cs" />
+		<Compile Include="..\Core\LocFixUpdater.cs" Link="Linked\LocFixUpdater.cs" />
 		<Compile Include="..\Core\MachineId.cs" Link="Linked\MachineId.cs" />
 		<Compile Include="..\Core\MinEdLauncherSettings.cs" Link="Linked\MinEdLauncherSettings.cs" />
 		<Compile Include="..\Core\ServerStatusService.cs" Link="Linked\ServerStatusService.cs" />

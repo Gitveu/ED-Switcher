@@ -91,5 +91,83 @@ namespace EDSwitcher.Tests
             Assert.NotNull(matched);
             Assert.Equal("FORC-FDEV-DO-1000", matched.Sku);
         }
+
+        [Fact]
+        public void LocFixConfig_round_trips_all_ini_fields()
+        {
+            var original = new LocFixConfig
+            {
+                EnableLoc = false,
+                EnableRaw = true,
+                AutoRuOnly = false,
+                UiFovFix = true,
+                UiFovCurve = 0.275,
+                UiLangEn = true,
+                CustomFonts = true,
+                DisableFontFix = true,
+                OverlayLang = 2,
+                DebugDump = true,
+                OverlayX = 48,
+                OverlayY = 96,
+                HotkeyVk = 0x77 // F8
+            };
+
+            string ini = original.Serialize();
+            var parsed = LocFixConfig.Parse(ini);
+
+            Assert.Equal(LocFixConfig.CurrentConfigVersion, parsed.ConfigVersion);
+            Assert.Equal(original.EnableLoc, parsed.EnableLoc);
+            Assert.Equal(original.EnableRaw, parsed.EnableRaw);
+            Assert.Equal(original.AutoRuOnly, parsed.AutoRuOnly);
+            Assert.Equal(original.UiFovFix, parsed.UiFovFix);
+            Assert.Equal(original.UiFovCurve, parsed.UiFovCurve, 3);
+            Assert.Equal(original.UiLangEn, parsed.UiLangEn);
+            Assert.Equal(original.CustomFonts, parsed.CustomFonts);
+            Assert.Equal(original.DisableFontFix, parsed.DisableFontFix);
+            Assert.Equal(original.OverlayLang, parsed.OverlayLang);
+            Assert.Equal(original.DebugDump, parsed.DebugDump);
+            Assert.Equal(original.OverlayX, parsed.OverlayX);
+            Assert.Equal(original.OverlayY, parsed.OverlayY);
+            Assert.Equal(original.HotkeyVk, parsed.HotkeyVk);
+        }
+
+        [Fact]
+        public void LocFixConfig_computes_corner_presets_for_1080p()
+        {
+            Assert.Equal((16, 16), LocFixConfig.ComputeCornerPreset("TopLeft", 1920, 1080));
+            Assert.Equal((1920 - 296 - 16, 16), LocFixConfig.ComputeCornerPreset("TopRight", 1920, 1080));
+            Assert.Equal((16, 1080 - 340 - 16), LocFixConfig.ComputeCornerPreset("BottomLeft", 1920, 1080));
+            Assert.Equal((1920 - 296 - 16, 1080 - 340 - 16), LocFixConfig.ComputeCornerPreset("BottomRight", 1920, 1080));
+        }
+
+        [Fact]
+        public void GameLanguage_always_offers_system_default_and_english()
+        {
+            var langs = GameLanguage.GetAvailableLanguages("");
+            Assert.True(langs.Count >= 2);
+            Assert.Null(langs[0].Code);
+            Assert.Equal("en", langs[1].Code);
+            Assert.Equal("English", langs[1].DisplayName);
+        }
+
+        [Fact]
+        public void LocFixUpdater_parses_release_tags()
+        {
+            Assert.True(LocFixUpdater.TryParseVersion("v1.0.0", out var v1));
+            Assert.Equal(new Version(1, 0, 0), v1);
+            Assert.True(LocFixUpdater.TryParseVersion("v1.2-beta", out var v2));
+            Assert.Equal(new Version(1, 2, 0), v2);
+        }
+
+        [Fact]
+        public void LocFixConfig_parses_string_overlay_lang_and_ignores_out_of_range()
+        {
+            const string ini = "overlay_lang=en\nui_fov_curve=9.9\nhotkey_vk=999\n";
+            var parsed = LocFixConfig.Parse(ini);
+
+            Assert.Equal(2, parsed.OverlayLang);
+            Assert.Equal(0.15, parsed.UiFovCurve, 3);
+            Assert.Equal(117, parsed.HotkeyVk);
+        }
     }
 }

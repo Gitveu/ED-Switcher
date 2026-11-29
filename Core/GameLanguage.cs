@@ -19,14 +19,20 @@ namespace EDAccountSwitcher.Core
 
         public static IReadOnlyList<(string Code, string DisplayName)> GetAvailableLanguages(string installDir)
         {
-            var languages = new List<(string, string)> { (null, "System default") };
+            var languages = new List<(string, string)>
+            {
+                (null, "System default"),
+                ("en", LanguageNames["en"])
+            };
 
             if (string.IsNullOrWhiteSpace(installDir) || !Directory.Exists(installDir))
                 return languages;
 
             var folders = Directory.EnumerateDirectories(installDir)
                 .Select(Path.GetFileName)
-                .Where(name => !string.IsNullOrEmpty(name) && LanguageNames.ContainsKey(name))
+                .Where(name => !string.IsNullOrEmpty(name)
+                    && LanguageNames.ContainsKey(name)
+                    && !string.Equals(name, "en", StringComparison.OrdinalIgnoreCase))
                 .OrderBy(name => name, StringComparer.OrdinalIgnoreCase);
 
             foreach (var code in folders)

@@ -218,7 +218,7 @@ namespace EDSwitcher.Tests
                 if (IsBuildArtifact(source) || source.Contains($"{Path.DirectorySeparatorChar}tests{Path.DirectorySeparatorChar}")) continue;
 
                 // L.Get("Key") / LocalizationManager.Format("Key", ...)
-                foreach (Match match in Regex.Matches(File.ReadAllText(source), @"\.(?:Get|Format)\(""(\w+)"""))
+                foreach (Match match in Regex.Matches(File.ReadAllText(source), @"\b(?:L|LocalizationManager)\.(?:Get|Format)\(""(\w+)"""))
                 {
                     string key = match.Groups[1].Value;
                     if (!known.Contains(key)) missing.Add($"{Path.GetFileName(source)}: {key}");

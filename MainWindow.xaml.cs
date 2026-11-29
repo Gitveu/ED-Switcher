@@ -55,6 +55,9 @@ namespace EDAccountSwitcher
                         case "OverviewPage":
                             navItem.Content = L.Get("Nav_Overview");
                             break;
+                        case "LocFixPage":
+                            navItem.Content = L.Get("Nav_LocFix");
+                            break;
                         case "AddAccountPage":
                             navItem.Content = L.Get("Nav_AddAccount");
                             break;
@@ -88,6 +91,10 @@ namespace EDAccountSwitcher
             {
                 _cachedAddAccountPage ??= new AddAccountPage();
                 ContentHost.Content = _cachedAddAccountPage;
+            }
+            else if (pageType == typeof(LocFixPage))
+            {
+                ContentHost.Content = new LocFixPage();
             }
             else if (pageType == typeof(SettingsPage))
             {
@@ -153,6 +160,9 @@ namespace EDAccountSwitcher
                 {
                     case "OverviewPage":
                         NavigateTo(typeof(OverviewPage));
+                        break;
+                    case "LocFixPage":
+                        NavigateTo(typeof(LocFixPage));
                         break;
                     case "AddAccountPage":
                         NavigateTo(typeof(AddAccountPage));

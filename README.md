@@ -15,7 +15,8 @@ It ships as a single standalone `ED Switcher.exe` with no loose DLLs or external
 - **Live Server Status Indicator**: Displays a clickable Elite Dangerous server status badge (`Servers Online` / `Issues` / `Offline`) right on Overview, fetched from Frontier's status endpoint.
 - **Quick Version Folder Access**: Open the exact directory (`Products\<version>`) for the selected game version straight from Launch Options.
 - **Built-in Auto-Updater**: Checks GitHub Releases on startup (and manually from Settings), verifies downloads via SHA-256, and updates the app in place.
-- **Localized Interface & Game Language**: English, Russian, and Belarusian UI (or system default with English fallback), plus in-app selection of Elite Dangerous's interface language.
+- **Built-in [ED Localization Fix](https://github.com/Gitveu/ed-localization-fix) Integration**: Dedicated tab (wrench icon) to install/update `ed-localization-fix` directly from GitHub, configure every option in `ed_loc_config.ini` (localization/raw/3D patches, custom EN-style Cyrillic fonts, high-FOV UI fix, runtime RU↔EN switch, debug dump, press-to-bind overlay hotkey, multi-monitor corner presets), and optionally stream `ed_cyrillic_font.log` into the Overview console.
+- **Localized Interface & Game Language**: English, Russian, and Belarusian UI (or system default with English fallback), plus in-app selection of Elite Dangerous's interface language (including explicit `English (en)`).
 - **Native 2FA Support**: Handles Frontier's 2FA email verification natively within the UI.
 - **Auto Exit**: Optionally closes ED Switcher a configurable number of seconds after the game has started, so nothing is left in your taskbar.
 - **Remembers Your Last Version**: The selected game version (Odyssey / Horizons Live / Horizons Legacy / Arena) is saved and pre-selected on the next start.
@@ -83,6 +84,7 @@ Versions before 1.2 kept the file next to the executable. On first start that fi
 | `PreferredVersion` | Last used product filter (`edo`, `edh4`, `edh`, `ed`, `eda`, …), restored on startup. |
 | `AccountOrder` | Custom display order of saved account profiles. |
 | `NavPaneOpen` | Remembers whether the left navigation pane is expanded. |
+| `ShowLocFixLogs` | Stream `ed_cyrillic_font.log` from [ed-localization-fix](https://github.com/Gitveu/ed-localization-fix) into the Overview console after launching the game. |
 
 Deleting the file resets everything to defaults. Keys the app does not know about are preserved when it saves, so hand-edits survive.
 
@@ -126,12 +128,12 @@ The xUnit project compiles the non-UI sources by link, so it does not depend on 
 
 ```
 Core/                  credential store, Frontier API, built-in game launcher, game locator,
-                       server status service, machine id, settings store, sounds
+                       server status service, LocFix config & updater, machine id, settings store, sounds
 Localization/          localization manager, AXAML markup extension, Strings/{en,ru,be}.json
 Updating/              GitHub release checker, SHA-256 staging, self-updater, UpdateDialog
 Assets/                icons, embedded click.wav, screenshot
 tests/                 xUnit test project
-*.axaml, *.xaml.cs     App, MainWindow, OverviewPage, AddAccountPage, SettingsPage
+*.axaml, *.xaml.cs     App, MainWindow, OverviewPage, LocFixPage, AddAccountPage, SettingsPage
 SmoothScroll.cs        frame-synced smooth mouse-wheel scrolling helper
 FluentEntranceTransition.cs  WinUI-style page entrance transition
 ```
@@ -156,6 +158,7 @@ This project would have been impossible without the work of other people. Specia
 
 - [rfvgyhn](https://github.com/rfvgyhn) for creating [min-ed-launcher](https://github.com/rfvgyhn/min-ed-launcher) — the reference and inspiration for fast, headless Elite Dangerous authorization and launching.
 - [thomas9120](https://github.com/thomas9120) for the inspiration and foundation from the original [ED-Account-Switcher](https://github.com/thomas9120/ED-Account-Switcher).
+- [ed-localization-fix](https://github.com/Gitveu/ed-localization-fix) — companion runtime localization, Cyrillic font, 3D TextMesh, and high-FOV UI fix for Elite Dangerous, integrated directly into ED Switcher.
 
 ## License
 

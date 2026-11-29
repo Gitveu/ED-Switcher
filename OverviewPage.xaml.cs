@@ -5,7 +5,9 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 using Avalonia;
@@ -37,10 +39,12 @@ namespace EDAccountSwitcher
         /// Не сохраняем выбранный продукт во время первоначальной загрузки.
         /// </summary>
         private bool _isLoadingData;
+        private CancellationTokenSource _locFixLogCts;
 
         public OverviewPage()
         {
             InitializeComponent();
+            Unloaded += (_, _) => StopLocFixLogTail();
 
             ApplyToolTips();
 
@@ -473,9 +477,10 @@ namespace EDAccountSwitcher
             double autoExitDelay = GetAutoExitDelaySeconds();
             bool vrMode = VrModeCheckBox.IsChecked == true;
 
-            string gameLang = SettingsStore.GetString("GameLanguage", null);
-            if (string.IsNullOrWhiteSpace(gameLang))
-                gameLang = MinEdLauncherSettings.GetLanguage();
+            object rawGameLang = SettingsStore.Get("GameLanguage", null);
+            string gameLang = rawGameLang != null
+                ? rawGameLang.ToString()
+                : MinEdLauncherSettings.GetLanguage();
 
             LaunchButton.IsEnabled = false;
             try
@@ -495,6 +500,12 @@ namespace EDAccountSwitcher
                     return;
                 }
 
+                if (SettingsStore.GetBool("ShowLocFixLogs", false))
+                {
+                    string productDir = Path.Combine(edPath, "Products", selectedProduct.DirectoryName);
+                    StartLocFixLogTail(productDir, result.ProcessId);
+                }
+
                 if (autoExit)
                 {
                     AppendLog(L.Format("Log_AutoExitClosing", autoExitDelay));
@@ -509,6 +520,99 @@ namespace EDAccountSwitcher
             {
                 LaunchButton.IsEnabled = true;
             }
+        }
+
+        private void StopLocFixLogTail()
+        {
+            try { _locFixLogCts?.Cancel(); } catch { }
+            _locFixLogCts?.Dispose();
+            _locFixLogCts = null;
+        }
+
+        private void StartLocFixLogTail(string productDir, int? gamePid)
+        {
+            StopLocFixLogTail();
+
+            string logPath = Path.Combine(productDir, LocFixConfig.LogFileName);
+            string dllPath = Path.Combine(productDir, LocFixConfig.HookDllFileName);
+            if (!File.Exists(dllPath) && !File.Exists(logPath))
+                return;
+
+            var cts = new CancellationTokenSource();
+            _locFixLogCts = cts;
+            var token = cts.Token;
+
+            _ = Task.Run(async () =>
+            {
+                long position = 0;
+                DateTime launchUtc = DateTime.UtcNow;
+                bool waitedForRotation = false;
+
+                while (!token.IsCancellationRequested)
+                {
+                    try
+                    {
+                        if (File.Exists(logPath))
+                        {
+                            var info = new FileInfo(logPath);
+
+                            // Wait briefly for XINPUT9_1_0.dll to rotate/create the fresh log on startup
+                            if (!waitedForRotation && info.LastWriteTimeUtc < launchUtc.AddSeconds(-1))
+                            {
+                                if ((DateTime.UtcNow - launchUtc).TotalSeconds < 6)
+                                {
+                                    await Task.Delay(250, token).ConfigureAwait(false);
+                                    continue;
+                                }
+                                position = info.Length;
+                                waitedForRotation = true;
+                            }
+                            else
+                            {
+                                waitedForRotation = true;
+                            }
+
+                            if (info.Length < position)
+                                position = 0; // File was rotated/truncated
+
+                            if (info.Length > position)
+                            {
+                                using var fs = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                                fs.Seek(position, SeekOrigin.Begin);
+                                using var reader = new StreamReader(fs, Encoding.UTF8);
+                                string line;
+                                while ((line = await reader.ReadLineAsync(token).ConfigureAwait(false)) != null)
+                                {
+                                    if (!string.IsNullOrWhiteSpace(line))
+                                    {
+                                        bool isErr = line.Contains("[ERR]", StringComparison.OrdinalIgnoreCase)
+                                            || line.Contains("[CRASH]", StringComparison.OrdinalIgnoreCase)
+                                            || line.Contains("FAIL", StringComparison.OrdinalIgnoreCase);
+                                        AppendLog($"[LocFix] {line}", isErr);
+                                    }
+                                }
+                                position = fs.Position;
+                            }
+                        }
+                    }
+                    catch (OperationCanceledException) { break; }
+                    catch { }
+
+                    if (gamePid.HasValue)
+                    {
+                        try
+                        {
+                            using var p = Process.GetProcessById(gamePid.Value);
+                            if (p.HasExited) break;
+                        }
+                        catch (ArgumentException) { break; }
+                        catch { }
+                    }
+
+                    try { await Task.Delay(350, token).ConfigureAwait(false); }
+                    catch (OperationCanceledException) { break; }
+                }
+            }, token);
         }
 
         private async Task ExitAfterDelayAsync(double delaySeconds)

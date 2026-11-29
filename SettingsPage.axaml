@@ -141,6 +141,27 @@
                                 HorizontalAlignment="Left"
                                 ValueChanged="AutoExitDelayBox_ValueChanged" />
                         </StackPanel>
+
+                        <Border Height="1" Background="{DynamicResource CardStrokeColorDefaultBrush}" Margin="-16,8,-16,8" />
+
+                        <!-- LocFix Console Logs -->
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                <TextBlock Text="{loc:Loc Key=Settings_ShowLocFixLogs}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock
+                                    Text="{loc:Loc Key=Settings_ShowLocFixLogsDesc}"
+                                    TextWrapping="Wrap"
+                                    Theme="{StaticResource CaptionTextBlockStyle}"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                            <ToggleSwitch
+                                x:Name="ShowLocFixLogsToggle"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                OffContent="{loc:Loc Key=Settings_Off}"
+                                OnContent="{loc:Loc Key=Settings_On}"
+                                IsCheckedChanged="ShowLocFixLogsToggle_Toggled" />
+                        </Grid>
                     </StackPanel>
                 </Border>
             </StackPanel>

@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Resources;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -234,13 +235,54 @@ namespace EDAccountSwitcher.Core
                     }
                 }
 
-                var systemCulture = CultureInfo.GetCultureInfo(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
+                string systemTwoLetter = GetOsUiLanguageTwoLetter();
+                var systemCulture = CultureInfo.GetCultureInfo(systemTwoLetter);
                 return resManager.GetString("GameLanguage", systemCulture);
             }
             catch
             {
                 return null;
             }
+        }
+
+        private const uint MuiLanguageName = 0x8;
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern bool GetUserPreferredUILanguages(
+            uint dwFlags,
+            out uint pulNumLanguages,
+            char[]? pwszLanguagesBuffer,
+            ref uint pcchLanguagesBuffer);
+
+        /// <summary>
+        /// Returns the real OS UI language (e.g. "en", "ru") without being affected by
+        /// LocalizationManager overriding CultureInfo.CurrentUICulture for the switcher UI.
+        /// </summary>
+        public static string GetOsUiLanguageTwoLetter()
+        {
+            try
+            {
+                if (OperatingSystem.IsWindows())
+                {
+                    uint bufferSize = 0;
+                    if (GetUserPreferredUILanguages(MuiLanguageName, out _, null, ref bufferSize) && bufferSize > 0)
+                    {
+                        var buffer = new char[bufferSize];
+                        if (GetUserPreferredUILanguages(MuiLanguageName, out _, buffer, ref bufferSize))
+                        {
+                            var first = new string(buffer, 0, (int)bufferSize)
+                                .Split('\0', StringSplitOptions.RemoveEmptyEntries)
+                                .FirstOrDefault();
+
+                            if (!string.IsNullOrWhiteSpace(first))
+                                return first.Split('-')[0].ToLowerInvariant();
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            return CultureInfo.InstalledUICulture.TwoLetterISOLanguageName.ToLowerInvariant();
         }
 
         public static AuthorizedProductInfo? MatchAuthorizedProduct(

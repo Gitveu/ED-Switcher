@@ -1,0 +1,409 @@
+<UserControl
+    x:Class="EDAccountSwitcher.LocFixPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="using:FluentAvalonia.UI.Controls"
+    xmlns:loc="using:EDAccountSwitcher.Localization"
+    xmlns:local="using:EDAccountSwitcher"
+    Background="Transparent">
+
+    <ScrollViewer x:Name="MainScrollViewer" VerticalScrollBarVisibility="Auto" local:SmoothScroll.IsEnabled="True">
+        <StackPanel Margin="24" Spacing="24" MaxWidth="800" HorizontalAlignment="Left">
+
+            <TextBlock Text="{loc:Loc Key=LocFix_Title}" Theme="{StaticResource TitleTextBlockStyle}" Margin="0,0,0,4" />
+
+            <ui:InfoBar x:Name="SaveErrorBar" IsOpen="False" IsVisible="False" Severity="Error" Closed="InfoBar_Closed" />
+            <ui:InfoBar x:Name="HookStatusBar" IsOpen="False" IsVisible="False" Severity="Warning" IsClosable="False" />
+
+            <!-- Target Game Directory, Files & Updates -->
+            <StackPanel Spacing="12">
+                <TextBlock Text="{loc:Loc Key=LocFix_TargetSection}" Theme="{StaticResource SubtitleTextBlockStyle}" />
+                <Border
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="16">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <ComboBox
+                                x:Name="TargetDirComboBox"
+                                Grid.Column="0"
+                                HorizontalAlignment="Stretch"
+                                SelectionChanged="TargetDirComboBox_SelectionChanged" />
+                            <Button
+                                x:Name="OpenDirButton"
+                                Grid.Column="1"
+                                VerticalAlignment="Stretch"
+                                Padding="10,0"
+                                Click="OpenDirButton_Click">
+                                <ui:FontIcon
+                                    Glyph="&#xE838;"
+                                    FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                    FontSize="15" />
+                            </Button>
+                        </Grid>
+
+                        <WrapPanel Orientation="Horizontal" ItemHeight="26">
+                            <Border Margin="0,0,8,6" Padding="8,3" CornerRadius="10"
+                                    Background="{DynamicResource LayerFillColorDefaultBrush}"
+                                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <Ellipse x:Name="DotHookDll" Width="7" Height="7" Fill="#9CA3AF" />
+                                    <TextBlock Text="XINPUT9_1_0.dll" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Margin="0,0,8,6" Padding="8,3" CornerRadius="10"
+                                    Background="{DynamicResource LayerFillColorDefaultBrush}"
+                                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <Ellipse x:Name="DotLocPatch" Width="7" Height="7" Fill="#9CA3AF" />
+                                    <TextBlock Text="ed_loc_patch.json" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Margin="0,0,8,6" Padding="8,3" CornerRadius="10"
+                                    Background="{DynamicResource LayerFillColorDefaultBrush}"
+                                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <Ellipse x:Name="DotRawPatch" Width="7" Height="7" Fill="#9CA3AF" />
+                                    <TextBlock Text="ed_raw_patch.json" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Margin="0,0,8,6" Padding="8,3" CornerRadius="10"
+                                    Background="{DynamicResource LayerFillColorDefaultBrush}"
+                                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <Ellipse x:Name="DotCustomFonts" Width="7" Height="7" Fill="#9CA3AF" />
+                                    <TextBlock Text="ed_custom_fonts.gfx" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Margin="0,0,8,6" Padding="8,3" CornerRadius="10"
+                                    Background="{DynamicResource LayerFillColorDefaultBrush}"
+                                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <Ellipse x:Name="DotEnPack" Width="7" Height="7" Fill="#9CA3AF" />
+                                    <TextBlock Text="ed_loc_en.bin" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Margin="0,0,8,6" Padding="8,3" CornerRadius="10"
+                                    Background="{DynamicResource LayerFillColorDefaultBrush}"
+                                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <Ellipse x:Name="DotRuPack" Width="7" Height="7" Fill="#9CA3AF" />
+                                    <TextBlock Text="ed_loc_ru.bin" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </Border>
+                        </WrapPanel>
+
+                        <Border Height="1" Background="{DynamicResource CardStrokeColorDefaultBrush}" Margin="-16,2,-16,2" />
+
+                        <!-- GitHub Release Update / Install Row -->
+                        <StackPanel Spacing="8">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{loc:Loc Key=LocFix_VersionTitle}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <TextBlock
+                                            x:Name="InstalledVersionText"
+                                            Theme="{StaticResource CaptionTextBlockStyle}"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock
+                                            x:Name="UpdateStatusText"
+                                            Theme="{StaticResource CaptionTextBlockStyle}"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <Button
+                                        x:Name="InstallUpdateButton"
+                                        Classes="accent"
+                                        IsVisible="False"
+                                        Click="InstallUpdateButton_Click" />
+                                    <Button
+                                        x:Name="CheckFixUpdatesButton"
+                                        Click="CheckFixUpdatesButton_Click"
+                                        VerticalAlignment="Center"
+                                        Width="36"
+                                        Height="36"
+                                        Padding="0"
+                                        CornerRadius="18"
+                                        Background="{DynamicResource AccentFillColorDefaultBrush}">
+                                        <ui:FontIcon
+                                            Glyph="&#xE72C;"
+                                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                            FontSize="14"
+                                            Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+
+                            <ProgressBar x:Name="UpdateProgressBar" IsVisible="False" Minimum="0" Maximum="100" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Patches & Fonts -->
+            <StackPanel x:Name="ConfigSectionsPanel" Spacing="24">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="{loc:Loc Key=LocFix_PatchesSection}" Theme="{StaticResource SubtitleTextBlockStyle}" />
+                    <Border
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="16">
+                        <StackPanel Spacing="16">
+                            <!-- enable_loc -->
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                    <TextBlock Text="{loc:Loc Key=LocFix_EnableLoc}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="{loc:Loc Key=LocFix_EnableLocDesc}" TextWrapping="Wrap"
+                                               Theme="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="EnableLocToggle" Grid.Column="1" VerticalAlignment="Center"
+                                              OffContent="{loc:Loc Key=Settings_Off}" OnContent="{loc:Loc Key=Settings_On}"
+                                              IsCheckedChanged="ConfigToggle_Changed" />
+                            </Grid>
+
+                            <Border Height="1" Background="{DynamicResource CardStrokeColorDefaultBrush}" Margin="-16,4,-16,4" />
+
+                            <!-- enable_raw -->
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                    <TextBlock Text="{loc:Loc Key=LocFix_EnableRaw}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="{loc:Loc Key=LocFix_EnableRawDesc}" TextWrapping="Wrap"
+                                               Theme="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="EnableRawToggle" Grid.Column="1" VerticalAlignment="Center"
+                                              OffContent="{loc:Loc Key=Settings_Off}" OnContent="{loc:Loc Key=Settings_On}"
+                                              IsCheckedChanged="ConfigToggle_Changed" />
+                            </Grid>
+
+                            <Border Height="1" Background="{DynamicResource CardStrokeColorDefaultBrush}" Margin="-16,4,-16,4" />
+
+                            <!-- auto_ru_only -->
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                    <TextBlock Text="{loc:Loc Key=LocFix_AutoRuOnly}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="{loc:Loc Key=LocFix_AutoRuOnlyDesc}" TextWrapping="Wrap"
+                                               Theme="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="AutoRuOnlyToggle" Grid.Column="1" VerticalAlignment="Center"
+                                              OffContent="{loc:Loc Key=Settings_Off}" OnContent="{loc:Loc Key=Settings_On}"
+                                              IsCheckedChanged="ConfigToggle_Changed" />
+                            </Grid>
+
+                            <Border Height="1" Background="{DynamicResource CardStrokeColorDefaultBrush}" Margin="-16,4,-16,4" />
+
+                            <!-- custom_fonts -->
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                    <TextBlock Text="{loc:Loc Key=LocFix_CustomFonts}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="{loc:Loc Key=LocFix_CustomFontsDesc}" TextWrapping="Wrap"
+                                               Theme="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="CustomFontsToggle" Grid.Column="1" VerticalAlignment="Center"
+                                              OffContent="{loc:Loc Key=Settings_Off}" OnContent="{loc:Loc Key=Settings_On}"
+                                              IsCheckedChanged="ConfigToggle_Changed" />
+                            </Grid>
+
+                            <Border Height="1" Background="{DynamicResource CardStrokeColorDefaultBrush}" Margin="-16,4,-16,4" />
+
+                            <!-- disable_font_fix -->
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                    <TextBlock Text="{loc:Loc Key=LocFix_DisableFontFix}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="{loc:Loc Key=LocFix_DisableFontFixDesc}" TextWrapping="Wrap"
+                                               Theme="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="DisableFontFixToggle" Grid.Column="1" VerticalAlignment="Center"
+                                              OffContent="{loc:Loc Key=Settings_Off}" OnContent="{loc:Loc Key=Settings_On}"
+                                              IsCheckedChanged="ConfigToggle_Changed" />
+                            </Grid>
+
+                            <Border Height="1" Background="{DynamicResource CardStrokeColorDefaultBrush}" Margin="-16,4,-16,4" />
+
+                            <!-- ui_lang_en -->
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                    <TextBlock Text="{loc:Loc Key=LocFix_UiLang}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="{loc:Loc Key=LocFix_UiLangDesc}" TextWrapping="Wrap"
+                                               Theme="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <ComboBox x:Name="UiLangComboBox" Grid.Column="1" MinWidth="180" VerticalAlignment="Center"
+                                          SelectionChanged="ConfigCombo_Changed">
+                                    <ComboBoxItem Content="{loc:Loc Key=LocFix_UiLangRu}" Tag="0" />
+                                    <ComboBoxItem Content="{loc:Loc Key=LocFix_UiLangEn}" Tag="1" />
+                                </ComboBox>
+                            </Grid>
+
+                            <Border Height="1" Background="{DynamicResource CardStrokeColorDefaultBrush}" Margin="-16,4,-16,4" />
+
+                            <!-- debug_dump -->
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                    <TextBlock Text="{loc:Loc Key=LocFix_DebugDump}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="{loc:Loc Key=LocFix_DebugDumpDesc}" TextWrapping="Wrap"
+                                               Theme="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="DebugDumpToggle" Grid.Column="1" VerticalAlignment="Center"
+                                              OffContent="{loc:Loc Key=Settings_Off}" OnContent="{loc:Loc Key=Settings_On}"
+                                              IsCheckedChanged="ConfigToggle_Changed" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- High FOV UI Fix -->
+                <StackPanel Spacing="12">
+                    <TextBlock Text="{loc:Loc Key=LocFix_FovSection}" Theme="{StaticResource SubtitleTextBlockStyle}" />
+                    <Border
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="16">
+                        <StackPanel Spacing="16">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                    <TextBlock Text="{loc:Loc Key=LocFix_FovFix}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="{loc:Loc Key=LocFix_FovFixDesc}" TextWrapping="Wrap"
+                                               Theme="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="FovFixToggle" Grid.Column="1" VerticalAlignment="Center"
+                                              OffContent="{loc:Loc Key=Settings_Off}" OnContent="{loc:Loc Key=Settings_On}"
+                                              IsCheckedChanged="FovFixToggle_Changed" />
+                            </Grid>
+
+                            <StackPanel x:Name="FovCurvePanel" Spacing="4">
+                                <TextBlock Text="{loc:Loc Key=LocFix_FovCurve}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock Text="{loc:Loc Key=LocFix_FovCurveDesc}" TextWrapping="Wrap"
+                                           Theme="{StaticResource CaptionTextBlockStyle}"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <ui:NumberBox
+                                    x:Name="FovCurveBox"
+                                    Minimum="0"
+                                    Maximum="0.6"
+                                    SmallChange="0.01"
+                                    LargeChange="0.05"
+                                    SpinButtonPlacementMode="Compact"
+                                    Width="140"
+                                    HorizontalAlignment="Left"
+                                    ValueChanged="ConfigNumber_Changed" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- In-Game Overlay -->
+                <StackPanel Spacing="12">
+                    <TextBlock Text="{loc:Loc Key=LocFix_OverlaySection}" Theme="{StaticResource SubtitleTextBlockStyle}" />
+                    <Border
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="16">
+                        <StackPanel Spacing="16">
+                            <!-- hotkey_vk (press-to-bind) -->
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                    <TextBlock Text="{loc:Loc Key=LocFix_OverlayHotkey}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="{loc:Loc Key=LocFix_OverlayHotkeyDesc}" TextWrapping="Wrap"
+                                               Theme="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <Button
+                                    x:Name="HotkeyBindButton"
+                                    Grid.Column="1"
+                                    MinWidth="180"
+                                    VerticalAlignment="Center"
+                                    HorizontalContentAlignment="Center"
+                                    Click="HotkeyBindButton_Click" />
+                            </Grid>
+
+                            <Border Height="1" Background="{DynamicResource CardStrokeColorDefaultBrush}" Margin="-16,4,-16,4" />
+
+                            <!-- overlay_lang -->
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                    <TextBlock Text="{loc:Loc Key=LocFix_OverlayLang}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="{loc:Loc Key=LocFix_OverlayLangDesc}" TextWrapping="Wrap"
+                                               Theme="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <ComboBox x:Name="OverlayLangComboBox" Grid.Column="1" MinWidth="180" VerticalAlignment="Center"
+                                          SelectionChanged="ConfigCombo_Changed">
+                                    <ComboBoxItem Content="{loc:Loc Key=LocFix_OverlayLangAuto}" Tag="0" />
+                                    <ComboBoxItem Content="{loc:Loc Key=Settings_LanguageRussian}" Tag="1" />
+                                    <ComboBoxItem Content="{loc:Loc Key=Settings_LanguageEnglish}" Tag="2" />
+                                </ComboBox>
+                            </Grid>
+
+                            <Border Height="1" Background="{DynamicResource CardStrokeColorDefaultBrush}" Margin="-16,4,-16,4" />
+
+                            <!-- overlay_x / overlay_y + 4 corner presets -->
+                            <StackPanel Spacing="12">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                        <TextBlock Text="{loc:Loc Key=LocFix_OverlayPos}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                                        <TextBlock Text="{loc:Loc Key=LocFix_OverlayPosDesc}" TextWrapping="Wrap"
+                                                   Theme="{StaticResource CaptionTextBlockStyle}"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="X" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <ui:NumberBox x:Name="OverlayXBox" Minimum="-7680" Maximum="15360" SmallChange="4" LargeChange="32"
+                                                          SpinButtonPlacementMode="Compact" Width="110"
+                                                          ValueChanged="ConfigNumber_Changed" />
+                                        </StackPanel>
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="Y" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <ui:NumberBox x:Name="OverlayYBox" Minimum="-4320" Maximum="8640" SmallChange="4" LargeChange="32"
+                                                          SpinButtonPlacementMode="Compact" Width="110"
+                                                          ValueChanged="ConfigNumber_Changed" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+
+                                <ComboBox
+                                    x:Name="MonitorComboBox"
+                                    HorizontalAlignment="Stretch"
+                                    IsVisible="False" />
+
+                                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
+                                    <Button Grid.Column="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                            Content="{loc:Loc Key=LocFix_PresetTopLeft}" Tag="TopLeft" Click="OverlayPreset_Click" />
+                                    <Button Grid.Column="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                            Content="{loc:Loc Key=LocFix_PresetTopRight}" Tag="TopRight" Click="OverlayPreset_Click" />
+                                    <Button Grid.Column="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                            Content="{loc:Loc Key=LocFix_PresetBottomLeft}" Tag="BottomLeft" Click="OverlayPreset_Click" />
+                                    <Button Grid.Column="3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                            Content="{loc:Loc Key=LocFix_PresetBottomRight}" Tag="BottomRight" Click="OverlayPreset_Click" />
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Reset button -->
+                <Button
+                    x:Name="ResetButton"
+                    Content="{loc:Loc Key=LocFix_ResetDefaults}"
+                    HorizontalAlignment="Right"
+                    Click="ResetButton_Click" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -90,6 +90,9 @@ namespace EDAccountSwitcher
             if (AutoExitToggle != null)
                 AutoExitToggle.IsChecked = SettingsStore.GetBool("AutoExit", false);
 
+            if (ShowLocFixLogsToggle != null)
+                ShowLocFixLogsToggle.IsChecked = SettingsStore.GetBool("ShowLocFixLogs", false);
+
             if (AutoExitDelayBox != null)
                 AutoExitDelayBox.Value = ReadAutoExitDelaySeconds();
 
@@ -141,9 +144,10 @@ namespace EDAccountSwitcher
 
             string installPath = SettingsStore.GetString("EdInstallPath", "");
             _gameLanguages = GameLanguage.GetAvailableLanguages(installPath).ToList();
-            string currentLanguage = SettingsStore.GetString("GameLanguage", null);
-            if (string.IsNullOrWhiteSpace(currentLanguage))
-                currentLanguage = MinEdLauncherSettings.GetLanguage();
+            object rawGameLang = SettingsStore.Get("GameLanguage", null);
+            string currentLanguage = rawGameLang != null
+                ? (string.IsNullOrWhiteSpace(rawGameLang.ToString()) ? null : rawGameLang.ToString())
+                : MinEdLauncherSettings.GetLanguage();
 
             GameLanguageComboBox.ItemsSource = _gameLanguages.Select(l =>
             {
@@ -263,6 +267,13 @@ namespace EDAccountSwitcher
             if (_isInitializing) return;
             SoundHelper.PlayClick();
             SetSetting("HideEmails", HideEmailToggle.IsChecked == true);
+        }
+
+        private void ShowLocFixLogsToggle_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (_isInitializing) return;
+            SoundHelper.PlayClick();
+            SetSetting("ShowLocFixLogs", ShowLocFixLogsToggle.IsChecked == true);
         }
 
         private DispatcherTimer _saveSuccessTimer;
