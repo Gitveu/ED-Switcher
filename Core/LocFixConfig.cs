@@ -15,7 +15,8 @@ namespace EDAccountSwitcher.Core
         public const int OverlayMargin = 16;
 
         public const string ConfigFileName = "ed_loc_config.ini";
-        public const string HookDllFileName = "XINPUT9_1_0.dll";
+        public const string HookDllFileName = "DINPUT8.dll";
+        public const string LegacyHookDllFileName = "XINPUT9_1_0.dll";
         public const string LocPatchFileName = "ed_loc_patch.json";
         public const string RawPatchFileName = "ed_raw_patch.json";
         public const string CustomFontsFileName = "ed_custom_fonts.gfx";
@@ -188,6 +189,24 @@ namespace EDAccountSwitcher.Core
             }
         }
 
+        public static bool IsOurProxyDll(string dllPath)
+        {
+            if (string.IsNullOrWhiteSpace(dllPath) || !File.Exists(dllPath))
+                return false;
+
+            try
+            {
+                var info = FileVersionInfo.GetVersionInfo(dllPath);
+                return string.Equals(info.ProductName, "ED RU FIX", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(info.CompanyName, "Gitveu", StringComparison.OrdinalIgnoreCase)
+                    || (info.FileDescription?.Contains("Localization", StringComparison.OrdinalIgnoreCase) == true);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         public static Version ReadInstalledVersion(string productDir)
         {
             if (string.IsNullOrWhiteSpace(productDir))
@@ -195,7 +214,13 @@ namespace EDAccountSwitcher.Core
 
             string dllPath = Path.Combine(productDir, HookDllFileName);
             if (!File.Exists(dllPath))
-                return null;
+            {
+                string legacyPath = Path.Combine(productDir, LegacyHookDllFileName);
+                if (IsOurProxyDll(legacyPath))
+                    dllPath = legacyPath;
+                else
+                    return null;
+            }
 
             try
             {
@@ -206,8 +231,10 @@ namespace EDAccountSwitcher.Core
 
                 if (!string.IsNullOrWhiteSpace(raw))
                 {
-                    // Strip git suffix like "1.0.0+abc123" or "v1.0.0"
+                    // Strip suffixes like "1.1.0 (ED 4.4.2.1)", "1.0.0+abc123", or "v1.0.0"
                     string clean = raw.Trim().TrimStart('v', 'V');
+                    int space = clean.IndexOf(' ');
+                    if (space > 0) clean = clean.Substring(0, space);
                     int plus = clean.IndexOf('+');
                     if (plus > 0) clean = clean.Substring(0, plus);
                     int dash = clean.IndexOf('-');
@@ -229,8 +256,11 @@ namespace EDAccountSwitcher.Core
             if (string.IsNullOrWhiteSpace(productDir) || !Directory.Exists(productDir))
                 return new LocFixInstallStatus(false, false, false, false, false, false, false, null);
 
+            bool hasDinput = File.Exists(Path.Combine(productDir, HookDllFileName));
+            bool hasOurLegacy = !hasDinput && IsOurProxyDll(Path.Combine(productDir, LegacyHookDllFileName));
+
             return new LocFixInstallStatus(
-                HasHookDll: File.Exists(Path.Combine(productDir, HookDllFileName)),
+                HasHookDll: hasDinput || hasOurLegacy,
                 HasConfigIni: File.Exists(Path.Combine(productDir, ConfigFileName)),
                 HasLocPatch: File.Exists(Path.Combine(productDir, LocPatchFileName)),
                 HasRawPatch: File.Exists(Path.Combine(productDir, RawPatchFileName)),

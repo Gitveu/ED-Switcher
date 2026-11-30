@@ -154,6 +154,7 @@ namespace EDAccountSwitcher.Core
                     sourceRoot = entries[0];
 
                 bool existingConfig = File.Exists(Path.Combine(targetProductDir, LocFixConfig.ConfigFileName));
+                bool installedDinput = false;
 
                 foreach (string srcFile in Directory.GetFiles(sourceRoot, "*", SearchOption.TopDirectoryOnly))
                 {
@@ -170,6 +171,19 @@ namespace EDAccountSwitcher.Core
 
                     string dstFile = Path.Combine(targetProductDir, fileName);
                     File.Copy(srcFile, dstFile, overwrite: true);
+
+                    if (string.Equals(fileName, LocFixConfig.HookDllFileName, StringComparison.OrdinalIgnoreCase))
+                        installedDinput = true;
+                }
+
+                // Clean up legacy v1.0.0 XINPUT9_1_0.dll ONLY if it belongs to ED RU FIX (never touch EDBF/EDUP's DLL)
+                if (installedDinput)
+                {
+                    string legacyPath = Path.Combine(targetProductDir, LocFixConfig.LegacyHookDllFileName);
+                    if (LocFixConfig.IsOurProxyDll(legacyPath))
+                    {
+                        try { File.Delete(legacyPath); } catch { }
+                    }
                 }
             }
             finally
