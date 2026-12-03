@@ -28,6 +28,16 @@
                 <TextBox x:Name="PasswordBox" PasswordChar="●" Classes="revealPasswordButton" />
             </StackPanel>
 
+            <StackPanel x:Name="PlaceholderPanel" Spacing="4" IsVisible="False">
+                <TextBlock Text="placeholder" Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBox
+                    x:Name="PlaceholderBox"
+                    MaxLength="16"
+                    FontFamily="Cascadia Code, Consolas"
+                    Watermark="placeholder"
+                    TextChanged="PlaceholderBox_TextChanged" />
+            </StackPanel>
+
             <StackPanel x:Name="TwoFactorPanel" Spacing="4" IsVisible="False">
                 <TextBlock Text="{loc:Loc Key=AddAccount_TwoFactor}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
                 <TextBox x:Name="TwoFactorBox" />

@@ -31,15 +31,29 @@ namespace EDAccountSwitcher
         private bool _isLoading = true;
         private LocFixReleaseInfo _latestRelease;
         private TopLevel _attachedTopLevel;
+        private readonly Action _onBackRequested;
 
-        public LocFixPage()
+        public LocFixPage() : this(null, null)
+        {
+        }
+
+        public LocFixPage(string initialProductDir, Action onBackRequested)
         {
             InitializeComponent();
+            _onBackRequested = onBackRequested;
+            BackToPluginsButton.IsVisible = onBackRequested != null;
             ToolTip.SetTip(OpenDirButton, L.Get("Overview_OpenProductDir"));
             ToolTip.SetTip(CheckFixUpdatesButton, L.Get("LocFix_CheckUpdatesTooltip"));
             Unloaded += (_, _) => StopHotkeyCapture();
             LoadMonitors();
-            LoadTargets();
+            LoadTargets(initialProductDir);
+        }
+
+        private void BackToPluginsButton_Click(object sender, RoutedEventArgs e)
+        {
+            SoundHelper.PlayClick();
+            StopHotkeyCapture();
+            _onBackRequested?.Invoke();
         }
 
         private void LoadMonitors()
@@ -66,7 +80,7 @@ namespace EDAccountSwitcher
             MonitorComboBox.IsVisible = _monitors.Count > 1;
         }
 
-        private void LoadTargets()
+        private void LoadTargets(string preferredProductDir = null)
         {
             _isLoading = true;
             _targets.Clear();
@@ -117,7 +131,15 @@ namespace EDAccountSwitcher
             ConfigSectionsPanel.IsEnabled = true;
             OpenDirButton.IsEnabled = true;
             CheckFixUpdatesButton.IsEnabled = true;
-            TargetDirComboBox.SelectedIndex = 0;
+
+            int preferredIdx = 0;
+            if (!string.IsNullOrWhiteSpace(preferredProductDir))
+            {
+                int found = _targets.FindIndex(t => string.Equals(t.DirectoryPath, preferredProductDir, StringComparison.OrdinalIgnoreCase));
+                if (found >= 0)
+                    preferredIdx = found;
+            }
+            TargetDirComboBox.SelectedIndex = preferredIdx;
             _isLoading = false;
 
             LoadSelectedTarget();
@@ -242,7 +264,8 @@ namespace EDAccountSwitcher
             int ox = double.IsNaN(OverlayXBox.Value) ? 16 : (int)Math.Round(OverlayXBox.Value);
             int oy = double.IsNaN(OverlayYBox.Value) ? 16 : (int)Math.Round(OverlayYBox.Value);
 
-            return new LocFixConfig
+            var existing = LocFixConfig.LoadFromDirectory(_activeProductDir);
+            var cfg = new LocFixConfig
             {
                 ConfigVersion = LocFixConfig.CurrentConfigVersion,
                 EnableLoc = EnableLocToggle.IsChecked == true,
@@ -259,6 +282,13 @@ namespace EDAccountSwitcher
                 OverlayY = oy,
                 HotkeyVk = _currentHotkeyVk
             };
+
+            foreach (var kv in existing.PluginStates)
+                cfg.PluginStates[kv.Key] = kv.Value;
+            foreach (var kv in existing.PluginHotkeys)
+                cfg.PluginHotkeys[kv.Key] = kv.Value;
+
+            return cfg;
         }
 
         private void PersistCurrentConfig()
@@ -339,7 +369,7 @@ namespace EDAccountSwitcher
             PersistCurrentConfig();
         }
 
-        private static int KeyToVirtualKey(Key key)
+        internal static int KeyToVirtualKey(Key key)
         {
             if (key >= Key.A && key <= Key.Z)
                 return 0x41 + (key - Key.A);

@@ -29,13 +29,13 @@ namespace EDSwitcher.Tests
     }
     ""1""
     {
-        ""path""        ""D:\\Progs\\Steam""
+        ""path""        ""D:\\Games\\Steam""
     }
 }";
             var paths = GameLocator.ParseSteamLibraryFoldersVdf(vdf);
             Assert.Equal(2, paths.Count);
             Assert.Equal(@"C:\Program Files (x86)\Steam", paths[0]);
-            Assert.Equal(@"D:\Progs\Steam", paths[1]);
+            Assert.Equal(@"D:\Games\Steam", paths[1]);
         }
 
         [Fact]
@@ -168,6 +168,135 @@ namespace EDSwitcher.Tests
             Assert.Equal(2, parsed.OverlayLang);
             Assert.Equal(0.15, parsed.UiFovCurve, 3);
             Assert.Equal(117, parsed.HotkeyVk);
+        }
+
+        [Fact]
+        public void LocFixConfig_persists_plugin_enabled_states()
+        {
+            var cfg = new LocFixConfig();
+            cfg.SetPluginEnabled("plugin_alpha", true);
+            cfg.SetPluginEnabled("plugin_beta", false);
+
+            string ini = cfg.Serialize();
+            Assert.Contains("plugin_plugin_alpha=1", ini);
+            Assert.Contains("plugin_plugin_beta=0", ini);
+
+            var parsed = LocFixConfig.Parse(ini);
+            Assert.True(parsed.GetPluginEnabled("plugin_alpha", defaultEnabled: false));
+            Assert.False(parsed.GetPluginEnabled("plugin_beta", defaultEnabled: true));
+            Assert.True(parsed.GetPluginEnabled("unknown_plugin", defaultEnabled: true));
+        }
+
+        [Fact]
+        public void PluginManager_collects_subfolders_before_direct_dlls_and_ignores_nested()
+        {
+            string tmp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "edplug-test-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                string plugins = System.IO.Path.Combine(tmp, "plugins");
+                string subB = System.IO.Path.Combine(plugins, "b_mod");
+                string subA = System.IO.Path.Combine(plugins, "a_mod");
+                string nested = System.IO.Path.Combine(subA, "too_deep");
+                System.IO.Directory.CreateDirectory(subB);
+                System.IO.Directory.CreateDirectory(nested);
+
+                System.IO.File.WriteAllText(System.IO.Path.Combine(plugins, "z_direct.dll"), "");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(subB, "b.dll"), "");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(subA, "a.dll"), "");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(nested, "ignored.dll"), "");
+
+                var candidates = PluginManager.CollectCandidateDlls(tmp);
+                Assert.Equal(3, candidates.Count);
+                Assert.EndsWith(@"a_mod\a.dll", candidates[0].RelativePath);
+                Assert.True(candidates[0].IsIsolated);
+                Assert.EndsWith(@"b_mod\b.dll", candidates[1].RelativePath);
+                Assert.True(candidates[1].IsIsolated);
+                Assert.EndsWith(@"plugins\z_direct.dll", candidates[2].RelativePath);
+                Assert.False(candidates[2].IsIsolated);
+            }
+            finally
+            {
+                try { System.IO.Directory.Delete(tmp, true); } catch { }
+            }
+        }
+
+        [Fact]
+        public void PluginManager_SetPluginEnabled_renames_folder_to_disabled_and_back()
+        {
+            string tmp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "edplug-disable-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                string pluginDir = System.IO.Path.Combine(tmp, "plugins", "my_mod");
+                System.IO.Directory.CreateDirectory(pluginDir);
+                string dllPath = System.IO.Path.Combine(pluginDir, "ed_plugin_my_mod.dll");
+                string iniPath = System.IO.Path.Combine(pluginDir, "ed_my_mod.ini");
+                System.IO.File.WriteAllText(dllPath, "stub");
+                System.IO.File.WriteAllText(iniPath, "[my_mod]\nflag=1\n");
+
+                var plugin = new DiscoveredPlugin
+                {
+                    Id = "my_mod",
+                    NameRu = "Тест",
+                    NameEn = "Test",
+                    Version = "1.0.0",
+                    IsEnabled = true,
+                    DllPath = dllPath,
+                    RelativePath = @"plugins\my_mod\ed_plugin_my_mod.dll",
+                    PluginDirectory = pluginDir,
+                    IniPath = iniPath,
+                    IsIsolatedFolder = true
+                };
+
+                Assert.True(PluginManager.SetPluginEnabled(tmp, plugin, false, out string err1), err1);
+                Assert.False(plugin.IsEnabled);
+                Assert.True(plugin.IsDisabledFolder);
+                Assert.True(System.IO.Directory.Exists(System.IO.Path.Combine(tmp, "plugins", "my_mod.disabled")));
+                Assert.False(System.IO.Directory.Exists(pluginDir));
+                Assert.EndsWith(@"plugins\my_mod.disabled\ed_plugin_my_mod.dll", plugin.RelativePath);
+                Assert.True(System.IO.File.Exists(plugin.IniPath));
+                Assert.False(LocFixConfig.LoadFromDirectory(tmp).GetPluginEnabled("my_mod", true));
+
+                Assert.True(PluginManager.SetPluginEnabled(tmp, plugin, true, out string err2), err2);
+                Assert.True(plugin.IsEnabled);
+                Assert.False(plugin.IsDisabledFolder);
+                Assert.True(System.IO.Directory.Exists(pluginDir));
+                Assert.False(System.IO.Directory.Exists(System.IO.Path.Combine(tmp, "plugins", "my_mod.disabled")));
+                Assert.EndsWith(@"plugins\my_mod\ed_plugin_my_mod.dll", plugin.RelativePath);
+                Assert.True(LocFixConfig.LoadFromDirectory(tmp).GetPluginEnabled("my_mod", false));
+            }
+            finally
+            {
+                try { System.IO.Directory.Delete(tmp, true); } catch { }
+            }
+        }
+
+        [Fact]
+        public void LocFixConfig_roundtrips_plugin_hotkeys_and_ignores_invalid_vk()
+        {
+            string raw =
+                "config_version=1\n" +
+                "plugin_plugin_alpha=1\n" +
+                "hotkey_plugin_plugin_alpha=118\n" +
+                "hotkey_plugin_plugin_beta=45\n" +
+                "hotkey_plugin_bad=2\n";
+
+            var parsed = LocFixConfig.Parse(raw);
+            Assert.Equal(118, parsed.GetPluginHotkey("plugin_alpha"));
+            Assert.Equal(45, parsed.GetPluginHotkey("plugin_beta"));
+            Assert.Null(parsed.GetPluginHotkey("bad"));
+
+            parsed.SetPluginHotkey("plugin_beta", null);
+            parsed.SetPluginHotkey("plugin_gamma", 119);
+
+            string serialized = parsed.Serialize();
+            Assert.Contains("hotkey_plugin_plugin_alpha=118\n", serialized);
+            Assert.Contains("hotkey_plugin_plugin_gamma=119\n", serialized);
+            Assert.DoesNotContain("hotkey_plugin_plugin_beta", serialized);
+
+            var reparsed = LocFixConfig.Parse(serialized);
+            Assert.Equal(118, reparsed.GetPluginHotkey("plugin_alpha"));
+            Assert.Equal(119, reparsed.GetPluginHotkey("plugin_gamma"));
+            Assert.Null(reparsed.GetPluginHotkey("plugin_beta"));
         }
     }
 }

@@ -11,6 +11,7 @@ namespace EDAccountSwitcher
     {
         private string _encCode = null;
         private FrontierAuth _auth;
+        private string _activePlaceholderValue = null;
 
         public AddAccountPage()
         {
@@ -18,6 +19,40 @@ namespace EDAccountSwitcher
 
             string machineId = MachineId.GetId();
             _auth = new FrontierAuth(machineId);
+
+            Loaded += (_, _) => UpdatePlaceholderVisibility();
+            UpdatePlaceholderVisibility();
+        }
+
+        private void UpdatePlaceholderVisibility()
+        {
+            bool visible = SettingsStore.GetBool("PlaceholderUnlocked", false)
+                && SettingsStore.GetBool("PlaceholderEnabled", false);
+            PlaceholderPanel.IsVisible = visible;
+        }
+
+        private void PlaceholderBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (sender is not TextBox box || string.IsNullOrEmpty(box.Text))
+                return;
+
+            var filtered = new System.Text.StringBuilder(MachineId.IdLength);
+            foreach (char c in box.Text)
+            {
+                if (filtered.Length >= MachineId.IdLength)
+                    break;
+
+                if ((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'))
+                    filtered.Append(char.ToLowerInvariant(c));
+            }
+
+            string clean = filtered.ToString();
+            if (!string.Equals(box.Text, clean, StringComparison.Ordinal))
+            {
+                int caret = Math.Min(box.CaretIndex, clean.Length);
+                box.Text = clean;
+                box.CaretIndex = caret;
+            }
         }
 
         private string GetInstallPath() =>
@@ -63,6 +98,22 @@ namespace EDAccountSwitcher
                 }
                 else
                 {
+                    string customVal = PlaceholderPanel.IsVisible
+                        ? (PlaceholderBox.Text ?? string.Empty).Trim().ToLowerInvariant()
+                        : string.Empty;
+
+                    if (!string.IsNullOrEmpty(customVal) && !MachineId.IsValidId(customVal))
+                    {
+                        ShowMessage("placeholder");
+                        return;
+                    }
+
+                    _activePlaceholderValue = string.IsNullOrEmpty(customVal) ? null : customVal;
+
+                    string effectiveId = _activePlaceholderValue ?? MachineId.GetId();
+                    _auth?.Dispose();
+                    _auth = new FrontierAuth(effectiveId);
+
                     var signResult = await _auth.SignInAsync(email, password);
 
                     if (signResult is SignInResult.Success success)
@@ -102,13 +153,18 @@ namespace EDAccountSwitcher
 
                 credStore.SaveCredentials(credPath, email, credStore.Encrypt(password), machineToken);
 
+                string tagKey = $"ProfileTag_{profile.ToLowerInvariant()}";
+                SettingsStore.Set(tagKey, _activePlaceholderValue ?? string.Empty);
+
                 ProfileBox.Text = "";
                 EmailBox.Text = "";
                 PasswordBox.Text = "";
+                PlaceholderBox.Text = "";
                 TwoFactorBox.Text = "";
                 TwoFactorPanel.IsVisible = false;
                 AuthButton.Content = L.Get("AddAccount_AuthButton");
                 _encCode = null;
+                _activePlaceholderValue = null;
 
                 _auth.Dispose();
                 _auth = new FrontierAuth(MachineId.GetId());

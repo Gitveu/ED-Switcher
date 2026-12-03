@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -40,6 +42,52 @@ namespace EDAccountSwitcher.Core
         public int OverlayY { get; set; } = 16;
         /// <summary> Win32 virtual key code (default 117 = VK_F6). </summary>
         public int HotkeyVk { get; set; } = 0x75;
+
+        /// <summary> Per-plugin enabled states persisted as plugin_&lt;id&gt;=0|1. </summary>
+        public Dictionary<string, bool> PluginStates { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary> Per-plugin hotkeys persisted as hotkey_plugin_&lt;id&gt;=&lt;vk&gt; (8..254). </summary>
+        public Dictionary<string, int> PluginHotkeys { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public bool GetPluginEnabled(string pluginId, bool defaultEnabled)
+        {
+            if (string.IsNullOrWhiteSpace(pluginId))
+                return defaultEnabled;
+
+            return PluginStates.TryGetValue(pluginId.Trim(), out bool enabled)
+                ? enabled
+                : defaultEnabled;
+        }
+
+        public void SetPluginEnabled(string pluginId, bool enabled)
+        {
+            if (string.IsNullOrWhiteSpace(pluginId))
+                return;
+
+            PluginStates[pluginId.Trim()] = enabled;
+        }
+
+        public int? GetPluginHotkey(string pluginId)
+        {
+            if (string.IsNullOrWhiteSpace(pluginId))
+                return null;
+
+            return PluginHotkeys.TryGetValue(pluginId.Trim(), out int vk) && vk >= 8 && vk <= 254
+                ? vk
+                : null;
+        }
+
+        public void SetPluginHotkey(string pluginId, int? vk)
+        {
+            if (string.IsNullOrWhiteSpace(pluginId))
+                return;
+
+            string trimmed = pluginId.Trim();
+            if (vk.HasValue && vk.Value >= 8 && vk.Value <= 254)
+                PluginHotkeys[trimmed] = vk.Value;
+            else
+                PluginHotkeys.Remove(trimmed);
+        }
 
         public static LocFixConfig CreateDefault() => new();
 
@@ -118,6 +166,20 @@ namespace EDAccountSwitcher.Core
                         if (TryParseInt(val, out int vk) && vk >= 8 && vk <= 254)
                             cfg.HotkeyVk = vk;
                         break;
+                    default:
+                        if (key.StartsWith("plugin_", StringComparison.Ordinal) && key.Length > "plugin_".Length)
+                        {
+                            string pluginId = key.Substring("plugin_".Length).Trim();
+                            if (pluginId.Length > 0 && TryParseInt(val, out int pVal))
+                                cfg.PluginStates[pluginId] = pVal != 0;
+                        }
+                        else if (key.StartsWith("hotkey_plugin_", StringComparison.Ordinal) && key.Length > "hotkey_plugin_".Length)
+                        {
+                            string pluginId = key.Substring("hotkey_plugin_".Length).Trim();
+                            if (pluginId.Length > 0 && TryParseInt(val, out int pVk) && pVk >= 8 && pVk <= 254)
+                                cfg.PluginHotkeys[pluginId] = pVk;
+                        }
+                        break;
                 }
             }
 
@@ -145,6 +207,19 @@ namespace EDAccountSwitcher.Core
             sb.Append("overlay_x=").Append(OverlayX).Append('\n');
             sb.Append("overlay_y=").Append(OverlayY).Append('\n');
             sb.Append("hotkey_vk=").Append(clampedVk).Append('\n');
+
+            foreach (var kv in PluginStates.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                if (!string.IsNullOrWhiteSpace(kv.Key))
+                    sb.Append("plugin_").Append(kv.Key).Append('=').Append(kv.Value ? 1 : 0).Append('\n');
+            }
+
+            foreach (var kv in PluginHotkeys.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                if (!string.IsNullOrWhiteSpace(kv.Key) && kv.Value >= 8 && kv.Value <= 254)
+                    sb.Append("hotkey_plugin_").Append(kv.Key).Append('=').Append(kv.Value).Append('\n');
+            }
+
             return sb.ToString();
         }
 

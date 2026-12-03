@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Run tests
+        run: dotnet test tests/EDSwitcher.Tests.csproj -c Release
+
+      - name: Publish win-x64 and win-arm64
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          if (-not $tag -or $tag -eq "main") { $tag = "dev" }
+          $ver = $tag.TrimStart('v', 'V')
+
+          foreach ($rid in @("win-x64", "win-arm64")) {
+            $outDir = "publish/$rid"
+            dotnet publish EDAccountSwitcher.csproj `
+              -c Release `
+              -r $rid `
+              --self-contained true `
+              -p:PublishSingleFile=true `
+              -p:IncludeNativeLibrariesForSelfExtract=true `
+              -o $outDir
+
+            New-Item -ItemType Directory -Force -Path dist | Out-Null
+            Compress-Archive -Path "$outDir/ED Switcher.exe" -DestinationPath "dist/EDSwitch.$ver-$rid.zip" -CompressionLevel Optimal
+          }
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
+          generate_release_notes: true

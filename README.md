@@ -15,7 +15,7 @@ It ships as a single standalone `ED Switcher.exe` with no loose DLLs or external
 - **Live Server Status Indicator**: Displays a clickable Elite Dangerous server status badge (`Servers Online` / `Issues` / `Offline`) right on Overview, fetched from Frontier's status endpoint.
 - **Quick Version Folder Access**: Open the exact directory (`Products\<version>`) for the selected game version straight from Launch Options.
 - **Built-in Auto-Updater**: Checks GitHub Releases on startup (and manually from Settings), verifies downloads via SHA-256, and updates the app in place.
-- **Built-in [ED Localization Fix](https://github.com/Gitveu/ed-localization-fix) Integration**: Dedicated tab (wrench icon) to install/update `ed-localization-fix` directly from GitHub, configure every option in `ed_loc_config.ini` (localization/raw/3D patches, custom EN-style Cyrillic fonts, high-FOV UI fix, runtime RU↔EN switch, debug dump, press-to-bind overlay hotkey, multi-monitor corner presets), and optionally stream `ed_cyrillic_font.log` into the Overview console.
+- **Built-in [ED Localization Fix](https://github.com/Gitveu/ed-localization-fix) & C-ABI v2 Plugin Manager**: Unified **Plugins** tab (puzzle icon) with **ED Localization Fix (`DINPUT8.dll`)** as the **Core** plugin (one-click GitHub installer/updater, `ed_loc_config.ini` settings, custom EN-style Cyrillic fonts, high-FOV UI fix, runtime RU↔EN switch, press-to-bind overlay hotkey, multi-monitor corner presets, and optional `ed_cyrillic_font.log` console streaming), plus full management for any **C-ABI v2** plugin (`.dll` / `.zip` install and removal, `.disabled` folder toggling, per-plugin `hotkey_plugin_<id>` binding, target game version check, isolated `ed_<id>.log` access, offline dynamic options via C-ABI v2, and an inline `ed_<id>.ini` editor).
 - **Localized Interface & Game Language**: English, Russian, and Belarusian UI (or system default with English fallback), plus in-app selection of Elite Dangerous's interface language (including explicit `English (en)`).
 - **Native 2FA Support**: Handles Frontier's 2FA email verification natively within the UI.
 - **Auto Exit**: Optionally closes ED Switcher a configurable number of seconds after the game has started, so nothing is left in your taskbar.
@@ -110,7 +110,16 @@ This project is built using C#, Avalonia 11, FluentAvaloniaUI, and .NET 8.
 # Debug build
 dotnet build EDAccountSwitcher.csproj -c Debug
 
-# Single-file self-contained Release executable (win-x64)
+# Run tests and publish single-file self-contained Release executable (win-x64)
+.\scripts\build.ps1
+
+# Publish both win-x64 and win-arm64 and package release .zip archives into dist\
+.\scripts\build.ps1 -Runtime all -Package
+```
+
+Or manually via `dotnet publish`:
+
+```powershell
 dotnet publish EDAccountSwitcher.csproj -c Release -r win-x64 --self-contained true -o publish\win-x64
 ```
 
@@ -122,18 +131,22 @@ Only `win-x64` and `win-arm64` are supported: Elite Dangerous is 64-bit, so a 32
 dotnet test tests\EDSwitcher.Tests.csproj -c Release
 ```
 
-The xUnit project compiles the non-UI sources by link, so it does not depend on the Avalonia app project. It covers language resolution and fallback, `Parse`/`ToSettingValue` round-trips, translation-file parity (identical keys, no empty values, matching `{0}` placeholders), every localization key referenced from `.axaml` and from code, the settings store (round-trip, preserving foreign and unknown keys, corrupt file, failed write, no leftover `.tmp`), interface sounds, Steam `libraryfolders.vdf` parsing, Frontier server status parsing, and built-in game launch argument/product matching.
+The xUnit project compiles the non-UI sources by link, so it does not depend on the Avalonia app project. It covers language resolution and fallback, `Parse`/`ToSettingValue` round-trips, translation-file parity (identical keys, no empty values, matching `{0}` placeholders), every localization key referenced from `.axaml` and from code, the settings store (round-trip, preserving foreign and unknown keys, corrupt file, failed write, no leftover `.tmp`), interface sounds, Steam `libraryfolders.vdf` parsing, Frontier server status parsing, built-in game launch argument/product matching, `LocFixConfig` (including plugin states and `hotkey_plugin_<id>` hotkeys), and `PluginManager` discovery and `.disabled` folder toggling.
 
 ## Project Layout
 
 ```
 Core/                  credential store, Frontier API, built-in game launcher, game locator,
-                       server status service, LocFix config & updater, machine id, settings store, sounds
+                       server status service, LocFix config & updater, C-ABI v2 plugin manager,
+                       machine id, settings store, sounds
 Localization/          localization manager, AXAML markup extension, Strings/{en,ru,be}.json
 Updating/              GitHub release checker, SHA-256 staging, self-updater, UpdateDialog
 Assets/                icons, embedded click.wav, screenshot
+scripts/               build and release packaging script (build.ps1)
 tests/                 xUnit test project
-*.axaml, *.xaml.cs     App, MainWindow, OverviewPage, LocFixPage, AddAccountPage, SettingsPage
+.github/workflows/     CI (ci.yml) and tag-triggered GitHub Release workflow (release.yml)
+*.axaml, *.xaml.cs     App, MainWindow, OverviewPage, PluginsPage, PluginDetailView,
+                       LocFixPage (opened from Plugins), AddAccountPage, SettingsPage
 SmoothScroll.cs        frame-synced smooth mouse-wheel scrolling helper
 FluentEntranceTransition.cs  WinUI-style page entrance transition
 ```

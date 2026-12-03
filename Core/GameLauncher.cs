@@ -73,7 +73,10 @@ namespace EDAccountSwitcher.Core
             }
 
             // 2. Authenticate with Frontier API
-            string machineId = MachineId.GetId();
+            string profileTag = SettingsStore.GetString($"ProfileTag_{request.ProfileName.ToLowerInvariant()}", null);
+            string machineId = !string.IsNullOrWhiteSpace(profileTag)
+                ? profileTag.Trim()
+                : MachineId.GetId();
             using var auth = new FrontierAuth(machineId);
 
             LogInfo($"Authenticating profile '{request.ProfileName}' with Frontier...");
@@ -152,6 +155,11 @@ namespace EDAccountSwitcher.Core
                     UseShellExecute = false,
                     CreateNoWindow = false
                 };
+
+                if (!string.IsNullOrWhiteSpace(profileTag))
+                {
+                    startInfo.Environment[MachineId.GetProfileEnvKey()] = machineId;
+                }
 
                 var process = Process.Start(startInfo);
                 if (process == null)

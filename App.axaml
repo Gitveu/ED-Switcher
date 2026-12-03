@@ -2,6 +2,8 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:sty="using:FluentAvalonia.Styling"
+    xmlns:ui="using:FluentAvalonia.UI.Controls"
+    xmlns:uip="using:FluentAvalonia.UI.Controls.Primitives"
     x:Class="EDAccountSwitcher.App"
     RequestedThemeVariant="Default">
     <Application.Resources>
@@ -33,6 +35,20 @@
                     </KeyFrame>
                 </Animation>
             </Style.Animations>
+        </Style>
+
+        <!-- Prevent subpixel SelectionIndicator bleed on Acrylic NavigationView -->
+        <Style Selector="ui|NavigationViewItem">
+            <Setter Property="UseLayoutRounding" Value="True" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <Style Selector="uip|NavigationViewItemPresenter">
+            <Setter Property="UseLayoutRounding" Value="True" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <Style Selector="uip|NavigationViewItemPresenter /template/ Border#SelectionIndicator">
+            <Setter Property="UseLayoutRounding" Value="True" />
+            <Setter Property="ClipToBounds" Value="True" />
         </Style>
     </Application.Styles>
 </Application>

@@ -27,6 +27,7 @@
 		<Compile Include="..\Core\LocFixUpdater.cs" Link="Linked\LocFixUpdater.cs" />
 		<Compile Include="..\Core\MachineId.cs" Link="Linked\MachineId.cs" />
 		<Compile Include="..\Core\MinEdLauncherSettings.cs" Link="Linked\MinEdLauncherSettings.cs" />
+		<Compile Include="..\Core\PluginManager.cs" Link="Linked\PluginManager.cs" />
 		<Compile Include="..\Core\ServerStatusService.cs" Link="Linked\ServerStatusService.cs" />
 		<Compile Include="..\Core\SettingsStore.cs" Link="Linked\SettingsStore.cs" />
 		<Compile Include="..\Core\SoundHelper.cs" Link="Linked\SoundHelper.cs" />

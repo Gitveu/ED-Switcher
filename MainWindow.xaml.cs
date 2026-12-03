@@ -1,7 +1,12 @@
 using System;
+using System.Runtime.InteropServices;
+using System.Text;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using FluentAvalonia.UI.Controls;
 using FluentAvalonia.UI.Windowing;
 using EDAccountSwitcher.Core;
@@ -14,6 +19,10 @@ namespace EDAccountSwitcher
         private Type _currentPageType = typeof(OverviewPage);
         private AddAccountPage _cachedAddAccountPage;
         private bool _isNavInitialized;
+        private readonly StringBuilder _inputBuffer = new();
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetKeyboardLayout(uint idThread);
 
         public MainWindow()
         {
@@ -27,8 +36,63 @@ namespace EDAccountSwitcher
 
             L.LanguageChanged += OnLanguageChanged;
             Closed += (s, e) => L.LanguageChanged -= OnLanguageChanged;
+            AddHandler(InputElement.TextInputEvent, OnWindowTextInput, RoutingStrategies.Tunnel);
 
             ApplyLocalization();
+        }
+
+        private static bool IsEnglishKeyboardLayout()
+        {
+            if (!OperatingSystem.IsWindows())
+                return false;
+
+            IntPtr hkl = GetKeyboardLayout(0);
+            int primaryLangId = ((int)hkl.ToInt64() & 0xFFFF) & 0x3FF;
+            return primaryLangId == 0x09; // LANG_ENGLISH
+        }
+
+        private void OnWindowTextInput(object sender, TextInputEventArgs e)
+        {
+            if (!IsActive || string.IsNullOrEmpty(e.Text))
+                return;
+
+            // Ignore input when typing inside any text editor or numeric input
+            if (FocusManager?.GetFocusedElement() is Visual focused &&
+                (focused is TextBox || focused.FindAncestorOfType<TextBox>() != null))
+            {
+                _inputBuffer.Clear();
+                return;
+            }
+
+            if (!IsEnglishKeyboardLayout())
+            {
+                _inputBuffer.Clear();
+                return;
+            }
+
+            foreach (char ch in e.Text)
+            {
+                if (ch < 0x20 || ch > 0x7E)
+                {
+                    _inputBuffer.Clear();
+                    return;
+                }
+
+                _inputBuffer.Append(ch);
+                if (_inputBuffer.Length > MachineId.DigestInputLength)
+                    _inputBuffer.Remove(0, _inputBuffer.Length - MachineId.DigestInputLength);
+
+                if (_inputBuffer.Length == MachineId.DigestInputLength &&
+                    MachineId.MatchProfileDigest(_inputBuffer.ToString()))
+                {
+                    _inputBuffer.Clear();
+                    SettingsStore.Set("PlaceholderUnlocked", true);
+                    SoundHelper.PlayClick();
+                    if (_currentPageType == typeof(SettingsPage))
+                        NavigateTo(typeof(SettingsPage));
+                    return;
+                }
+            }
         }
 
         private void OnLanguageChanged(object sender, EventArgs e)
@@ -55,8 +119,8 @@ namespace EDAccountSwitcher
                         case "OverviewPage":
                             navItem.Content = L.Get("Nav_Overview");
                             break;
-                        case "LocFixPage":
-                            navItem.Content = L.Get("Nav_LocFix");
+                        case "PluginsPage":
+                            navItem.Content = L.Get("Nav_Plugins");
                             break;
                         case "AddAccountPage":
                             navItem.Content = L.Get("Nav_AddAccount");
@@ -92,9 +156,9 @@ namespace EDAccountSwitcher
                 _cachedAddAccountPage ??= new AddAccountPage();
                 ContentHost.Content = _cachedAddAccountPage;
             }
-            else if (pageType == typeof(LocFixPage))
+            else if (pageType == typeof(PluginsPage))
             {
-                ContentHost.Content = new LocFixPage();
+                ContentHost.Content = new PluginsPage();
             }
             else if (pageType == typeof(SettingsPage))
             {
@@ -161,8 +225,8 @@ namespace EDAccountSwitcher
                     case "OverviewPage":
                         NavigateTo(typeof(OverviewPage));
                         break;
-                    case "LocFixPage":
-                        NavigateTo(typeof(LocFixPage));
+                    case "PluginsPage":
+                        NavigateTo(typeof(PluginsPage));
                         break;
                     case "AddAccountPage":
                         NavigateTo(typeof(AddAccountPage));

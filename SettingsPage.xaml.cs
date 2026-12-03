@@ -93,6 +93,14 @@ namespace EDAccountSwitcher
             if (ShowLocFixLogsToggle != null)
                 ShowLocFixLogsToggle.IsChecked = SettingsStore.GetBool("ShowLocFixLogs", false);
 
+            bool placeholderUnlocked = SettingsStore.GetBool("PlaceholderUnlocked", false);
+            if (PlaceholderDivider != null)
+                PlaceholderDivider.IsVisible = placeholderUnlocked;
+            if (PlaceholderRow != null)
+                PlaceholderRow.IsVisible = placeholderUnlocked;
+            if (PlaceholderToggle != null)
+                PlaceholderToggle.IsChecked = placeholderUnlocked && SettingsStore.GetBool("PlaceholderEnabled", false);
+
             if (AutoExitDelayBox != null)
                 AutoExitDelayBox.Value = ReadAutoExitDelaySeconds();
 
@@ -274,6 +282,13 @@ namespace EDAccountSwitcher
             if (_isInitializing) return;
             SoundHelper.PlayClick();
             SetSetting("ShowLocFixLogs", ShowLocFixLogsToggle.IsChecked == true);
+        }
+
+        private void PlaceholderToggle_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (_isInitializing) return;
+            SoundHelper.PlayClick();
+            SetSetting("PlaceholderEnabled", PlaceholderToggle.IsChecked == true);
         }
 
         private DispatcherTimer _saveSuccessTimer;

@@ -25,6 +25,8 @@
         <ui:NavigationView
             x:Name="NavView"
             Grid.Row="1"
+            UseLayoutRounding="True"
+            ClipToBounds="True"
             Loaded="NavView_Loaded"
             SelectionChanged="NavView_SelectionChanged"
             PaneOpening="NavView_PaneOpening"
@@ -35,7 +37,11 @@
 
             <ui:NavigationView.MenuItems>
                 <ui:NavigationViewItem Content="Overview" Tag="OverviewPage" IconSource="Home" />
-                <ui:NavigationViewItem Content="Localization Fix" Tag="LocFixPage" IconSource="Repair" />
+                <ui:NavigationViewItem Content="Plugins" Tag="PluginsPage">
+                    <ui:NavigationViewItem.IconSource>
+                        <ui:FontIconSource Glyph="&#xEA86;" FontFamily="{StaticResource SymbolThemeFontFamily}" />
+                    </ui:NavigationViewItem.IconSource>
+                </ui:NavigationViewItem>
                 <ui:NavigationViewItem Content="Add Account" Tag="AddAccountPage" IconSource="Add" />
             </ui:NavigationView.MenuItems>
 

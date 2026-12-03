@@ -153,23 +153,25 @@ namespace EDAccountSwitcher.Core
                 if (entries.Length == 1 && Directory.Exists(entries[0]) && Directory.GetFiles(extractDir).Length == 0)
                     sourceRoot = entries[0];
 
-                bool existingConfig = File.Exists(Path.Combine(targetProductDir, LocFixConfig.ConfigFileName));
                 bool installedDinput = false;
 
-                foreach (string srcFile in Directory.GetFiles(sourceRoot, "*", SearchOption.TopDirectoryOnly))
+                foreach (string srcFile in Directory.GetFiles(sourceRoot, "*", SearchOption.AllDirectories))
                 {
+                    string relPath = Path.GetRelativePath(sourceRoot, srcFile);
                     string fileName = Path.GetFileName(srcFile);
-
-                    // Never overwrite user's existing ed_loc_config.ini
-                    if (existingConfig && string.Equals(fileName, LocFixConfig.ConfigFileName, StringComparison.OrdinalIgnoreCase))
-                        continue;
 
                     // Skip documentation/readme files from release archive if any
                     if (fileName.EndsWith(".md", StringComparison.OrdinalIgnoreCase) ||
                         fileName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
                         continue;
 
-                    string dstFile = Path.Combine(targetProductDir, fileName);
+                    string dstFile = Path.Combine(targetProductDir, relPath);
+
+                    // Never overwrite user's existing .ini files (ed_loc_config.ini or plugin ed_<id>.ini)
+                    if (fileName.EndsWith(".ini", StringComparison.OrdinalIgnoreCase) && File.Exists(dstFile))
+                        continue;
+
+                    Directory.CreateDirectory(Path.GetDirectoryName(dstFile)!);
                     File.Copy(srcFile, dstFile, overwrite: true);
 
                     if (string.Equals(fileName, LocFixConfig.HookDllFileName, StringComparison.OrdinalIgnoreCase))
